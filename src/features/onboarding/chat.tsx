@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Children, isValidElement, useEffect, useRef, useState, type ReactNode } from 'react';
 import { ScrollView, View, type ScrollViewInstance, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { FadeIn, FadeInDown, FadeOut, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -285,7 +285,14 @@ export function ReplyChip({ icon, label, selected, onPress, multi, grid }: { ico
   );
 }
 
-/** Chips that wrap, in the tray. */
+/** Chips that wrap, in the tray. In a two-column grid, an odd last chip keeps its column's width instead of stretching across the row. */
 export function ReplyChips({ children, role = 'list' }: { children: ReactNode; role?: 'list' | 'radiogroup' }) {
-  return <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs }} accessibilityRole={role}>{children}</View>;
+  const items = Children.toArray(children);
+  const grid = items.some((ch) => isValidElement<{ grid?: boolean }>(ch) && ch.props.grid);
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs }} accessibilityRole={role}>
+      {children}
+      {grid && items.length % 2 === 1 ? <View pointerEvents="none" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ flexGrow: 1, flexBasis: '45%' }} /> : null}
+    </View>
+  );
 }
