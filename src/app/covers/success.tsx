@@ -5,6 +5,9 @@ import Animated, { FadeInDown, ZoomIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { specialistPhoto } from '@/art/people';
+import { Image } from 'expo-image';
+import { chairLabel } from '@/features/mobility/components';
+import { DRIVER, PICKUP, VANS, VAN_PHOTOS, spotById, type ChairKind, type VanKind } from '@/features/mobility/data';
 import { sync } from '@/data';
 import { paymentLabel } from '@/features/labels';
 import { useLang, useLocalized, useT } from '@/i18n';
@@ -122,6 +125,34 @@ export default function Success() {
     ) : null;
     primary = { label: tr('done.wallet', 'Add to Apple Wallet'), go: () => go.dismissTo('/(tabs)/(community)/community'), wallet: true };
     secondary = { label: tr('common.done', 'Done'), go: () => go.dismissTo('/(tabs)/(community)/community') };
+  } else if (p.flow === 'ride') {
+    const van = VANS[(p.van as VanKind) || 'van'];
+    const to = spotById(p.to);
+    const rent = p.mode === 'rent';
+    const hrs = Number(p.hours || 2);
+    const later = !!p.at;
+    title = later ? tr('done.rideLater', 'Ride booked!') : rent ? tr('done.rentTitle', 'Your van is booked!') : tr('done.rideTitle', 'Your van is on the way!');
+    subtitle = later ? tr('done.rideLaterSub', 'Pickup {{when}} at {{time}}', { when: dayFmt(p.at), time: fmtTime(p.at, lang) }) : tr('done.rideSub', '{{name}} arrives in about {{n}} min', { name: loc(DRIVER.name).split(' ')[0], n: van.minutesAway });
+    ticket = (
+      <TicketCard
+        image={<Image source={van.photo === VAN_PHOTOS.front ? VAN_PHOTOS.ramp : van.photo} style={{ width: '100%', aspectRatio: 16 / 9, borderRadius: 20 }} contentFit="cover" accessibilityLabel={loc(van.name)} />}
+        head={
+          <View style={{ gap: 2 }}>
+            <Text variant="title3" weight="700">{loc(van.name)}{rent ? ` · ${hrs >= 24 ? tr('mobility.fullDay', 'Full day') : tr('mobility.hours', '{{n}} hours', { n: hrs })}` : ''}</Text>
+            <Text variant="footnote" color="textSecondary" numberOfLines={1}>{rent ? tr('ride.driverIncluded', 'Driver included') : `${loc(PICKUP.sub)} → ${to ? loc(to.name) : ''}`}</Text>
+          </View>
+        }
+        rows={[
+          [[tr('ride.pickup', 'Pickup'), later ? `${dayFmt(p.at)}, ${fmtTime(p.at, lang)}` : tr('done.rideNow', 'Now · {{n}} min', { n: van.minutesAway })], [rent ? tr('done.rideFor', 'For') : tr('ride.dropoff', 'Drop-off'), rent ? (hrs >= 24 ? tr('mobility.fullDay', 'Full day') : tr('mobility.hours', '{{n}} hours', { n: hrs })) : to ? loc(to.name) : '']],
+          [[tr('done.rideNeeds', 'Ready for'), chairLabel(tr, (p.chair as ChairKind) || 'manual')], [p.method === 'cash' ? tr('pay.header', 'Payment') : tr('done.paid', 'Paid'), p.method === 'cash' ? `${total} · ${tr('pay.cashDriver', 'Cash to driver')}` : `${total} · ${paymentLabel(tr, p.method)}`]],
+        ]}
+        pass={{ code: p.id || 'MR-1042', label: tr('done.rideCode', 'Ride code'), lines: [[Number(p.companions) ? tr('done.rideCompanions', '+{{n}} companion', { n: p.companions }) : tr('done.rideSolo', 'Just you'), 'person.2.fill'], [tr('done.rideShow', 'Show the driver'), 'qrcode']] }}
+        footer={{ icon: 'car.side.fill', text: tr('done.ridePlate', '{{name}} · Plate {{plate}}', { name: loc(DRIVER.name), plate: ltr(DRIVER.plate) }) }}
+      />
+    );
+    const track = () => { go.dismissTo('/(tabs)/(map)'); setTimeout(() => go.push(`/(tabs)/(map)/mobility/trip/${p.id}`), 50); };
+    primary = later ? { label: tr('done.wallet', 'Add to Apple Wallet'), go: () => go.dismissTo('/(tabs)/(map)'), wallet: true } : { label: tr('done.trackRide', 'Track your van'), go: track };
+    secondary = later ? { label: tr('common.done', 'Done'), go: () => go.dismissTo('/(tabs)/(map)') } : null;
   } else if (p.flow === 'donation') {
     const c = sync.campaign(p.campaign);
     title = tr('done.donationTitle', 'Thank you!');

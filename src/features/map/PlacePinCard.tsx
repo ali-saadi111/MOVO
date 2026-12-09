@@ -12,7 +12,7 @@ import { ltr } from '@/lib/rtl';
 import { call, directions } from '@/lib/whatsapp';
 import { useActivity } from '@/stores/activity';
 import { continuous, layout, radii, space, useTheme } from '@/theme';
-import { Icon, IconButton, Pressable, RatingBadge, Text, useMobilityFor, type IconName } from '@/ui';
+import { Icon, IconButton, Pressable, RatingBadge, Text, go, useMobilityFor, type IconName } from '@/ui';
 
 /**
  * The selected place's card (§2.9 moment 2), Apple Maps style: name and rating up top,
@@ -37,7 +37,7 @@ export function PlacePinCard({ place, onOpen, onClose }: { place: Place; onOpen:
     { icon: 'arrow.triangle.turn.up.right.diamond.fill', label: tr('place.directions', 'Directions'), onPress: () => directions(place.lat, place.lng, place.name.en), primary: true },
     { icon: 'phone', label: tr('place.call', 'Call'), onPress: () => call(place.phone) },
     { icon: saved ? 'bookmark.fill' : 'bookmark', label: saved ? tr('place.saved', 'Saved') : tr('place.save', 'Save'), onPress: onSave, bounce: true },
-    { icon: 'ellipsis', label: tr('map.more', 'More'), onPress: onOpen },
+    { icon: 'car.side.fill', label: tr('map.rideShort', 'Ride'), onPress: () => go.push(`/(tabs)/(map)/mobility/plan?mode=ride&to=${place.id}`) },
   ];
   return (
     <Animated.View entering={FadeIn.duration(200)} exiting={FadeOut.duration(150)} style={{ paddingHorizontal: layout.margin, gap: space.sm }}>

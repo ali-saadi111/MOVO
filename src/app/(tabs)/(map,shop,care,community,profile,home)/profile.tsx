@@ -12,6 +12,7 @@ import { useLang, useLocalized, useT } from '@/i18n';
 import { fmtTime, fmtWeekday } from '@/lib/dates';
 import { edges } from '@/lib/rtl';
 import { useActivity } from '@/stores/activity';
+import { useRides } from '@/stores/rides';
 import { useCaregiver } from '@/stores/caregiver';
 import { useSession } from '@/stores/session';
 import { useSettings, type Mobility } from '@/stores/settings';
@@ -32,6 +33,7 @@ function Profile() {
   const user = useSession((s) => s.user);
   const mob = useSettings((s) => s.mobility);
   const a = useActivity();
+  const ride = useRides((x) => x.rides[0]);
   const people = useCaregiver((s) => s.people);
   const acting = useCaregiver((s) => s.actingFor);
   const switchTo = useCaregiver((s) => s.switchTo);
@@ -93,6 +95,10 @@ function Profile() {
               subtitle={order ? `${order.id}${orderItem ? ' · ' + loc(orderItem.name) : ''}` : tr('profile.none', 'None yet')} subtitleLines={1}
               trailing={order ? { type: 'value', text: orderStatus } : undefined}
               onPress={() => push('/orders')} />
+            <ListRow leading={<ObjTile name="van" tint="sky" />} title={tr('profile.rides', 'My rides')}
+              subtitle={ride ? `${ride.id} · ${ride.status === 'active' ? tr('profile.rideLive', 'On the way') : ride.status === 'scheduled' ? tr('profile.rideBooked', 'Booked') : ride.status === 'done' ? tr('profile.rideDone', 'Completed') : tr('booking.cancelled', 'Cancelled')}` : tr('profile.ridesNone', 'Accessible vans, now or later')} subtitleLines={1}
+              trailing={ride ? undefined : { type: 'value', text: tr('profile.bookRide', 'Book one') }}
+              onPress={() => push(ride && ride.status !== 'done' && ride.status !== 'cancelled' ? `/mobility/trip/${ride.id}` : '/mobility')} />
             <ListRow leading={<ObjTile name="pin" tint="sky" />} title={tr('profile.saved', 'Saved places')}
               subtitle={savedNames || tr('profile.none', 'None yet')} subtitleLines={1}
               trailing={a.saved.length ? { type: 'value', text: tr('profile.changed', '1 changed') } : undefined}

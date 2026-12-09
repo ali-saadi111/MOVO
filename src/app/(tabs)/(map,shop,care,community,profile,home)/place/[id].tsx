@@ -15,12 +15,13 @@ import { call, directions } from '@/lib/whatsapp';
 import { useActivity } from '@/stores/activity';
 import { continuous, layout, radii, space, useTheme } from '@/theme';
 import {
-  ArtImage, Button, ChecklistRow, ChipRow, Divider, ErrorState, FitsLine, Icon, Pressable, RatingBadge, Screen, Skeleton, StarRating, Text, go, type IconName,
+  ArtImage, Button, ChecklistRow, ChipRow, Divider, ErrorState, FitsLine, Icon, Pressable, RatingBadge, Screen, Skeleton, StarRating, Text, go, useTabNav, type IconName,
 } from '@/ui';
 
 export default function PlacePage() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const t = useTheme();
+  const { push } = useTabNav();
   const tr = useT();
   const lang = useLang();
   const loc = useLocalized();
@@ -44,6 +45,7 @@ export default function PlacePage() {
   };
   const actions: { icon: IconName; label: string; onPress: () => void; primary?: boolean }[] = [
     { icon: 'arrow.triangle.turn.up.right.diamond.fill', label: tr('place.directions', 'Directions'), onPress: () => directions(p.lat, p.lng, p.name.en), primary: true },
+    { icon: 'car.side.fill', label: tr('place.ride', 'Ride here'), onPress: () => push(`/mobility/plan?mode=ride&to=${p.id}`) },
     { icon: 'phone', label: tr('place.call', 'Call'), onPress: () => call(p.phone) },
     { icon: saved ? 'bookmark.fill' : 'bookmark', label: saved ? tr('place.saved', 'Saved') : tr('place.save', 'Save'), onPress: onSave },
   ];
