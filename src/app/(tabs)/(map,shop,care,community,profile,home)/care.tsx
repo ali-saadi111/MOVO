@@ -34,7 +34,7 @@ function CareHome() {
       )}
       <SectionHeader title={tr('care.services', 'Book a specialist')} style={{ marginTop: space.md }} />
       {/* The grid takes the spare height, so the page ends at the tab bar instead of leaving a gap. */}
-      <ServiceGrid kinds={KINDS} onPress={(k) => push(`/specialists/${k}`)} style={{ flexGrow: 1 }} />
+      <ServiceGrid kinds={KINDS} onPress={(k) => push(k === 'transport' ? '/mobility' : `/specialists/${k}`)} style={{ flexGrow: 1 }} />
       {q.isLoading || seen.length ? (
         <View style={{ marginTop: space.md }}>
           <SectionHeader title={tr('care.past', 'Recently visited')} />

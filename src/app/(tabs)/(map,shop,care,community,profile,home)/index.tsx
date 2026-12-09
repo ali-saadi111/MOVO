@@ -18,7 +18,7 @@ import { mapFilterCount, useFilters } from '@/stores/filters';
 import { layout, radii, space, useTheme } from '@/theme';
 import { bodyFont } from '@/theme/fonts';
 import {
-  ActingForBar, ChipRow, EmptyState, ErrorState, Icon, IconButton, OfflinePill, PlaceRow, Pressable, Skeleton, Text,
+  ActingForBar, ChipRow, EmptyState, ErrorState, GlassSurface, Icon, IconButton, OfflinePill, PlaceRow, Pressable, Skeleton, Text,
   go, useMobilityFor, useTabBarInset, useTabNav,
 } from '@/ui';
 import { useCaregiver } from '@/stores/caregiver';
@@ -184,7 +184,16 @@ export default function MapScreen() {
         {/* Recentre on my location at the top left, notifications at the top right. */}
         <View pointerEvents="box-none" style={{ flexDirection: 'row', justifyContent: 'space-between', direction: 'ltr' }}>
           <IconButton glass icon={userShown ? 'location.fill' : 'location'} label={tr('map.myLocation', 'Use my location')} onPress={() => { setUserShown(true); setFocus({ ...HERE, key: Date.now() }); }} />
-          <IconButton glass icon="bell" label={tr('nav.notifications', 'Notifications')} badge={unread > 0} onPress={() => push('/notifications')} />
+          <View style={{ flexDirection: 'row', gap: space.xs }}>
+            {/* Mobility lives on the map: a ride is about getting somewhere. */}
+            <Pressable feedback="scale" onPress={() => push('/mobility')} accessibilityRole="button" accessibilityLabel={tr('map.ride', 'Book an accessible ride')} hitSlop={4}>
+              <GlassSurface radius={radii.capsule} interactive style={{ height: 48, flexDirection: 'row', alignItems: 'center', gap: 6, paddingStart: 14, paddingEnd: 16 }}>
+                <Icon name="car.side.fill" size={20} color="textPrimary" />
+                <Text variant="subheadline" weight="700">{tr('map.rideShort', 'Ride')}</Text>
+              </GlassSurface>
+            </Pressable>
+            <IconButton glass icon="bell" label={tr('nav.notifications', 'Notifications')} badge={unread > 0} onPress={() => push('/notifications')} />
+          </View>
         </View>
       </View>
 

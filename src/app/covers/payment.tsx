@@ -28,6 +28,7 @@ export default function PaymentHandoff() {
 
   const succeed = (m = method) => {
     const id = commitFlow({ ...p, method: m });
+    if (p.flow === 'ride') { go.replace(`/covers/success?${new URLSearchParams({ ...p, id, method: m }).toString()}`); return; }
     go.replace(`/covers/success?flow=${p.flow}&id=${id}&method=${m}&total=${p.total ?? ''}&at=${p.at ?? ''}&specialist=${p.specialist ?? ''}&where=${p.where ?? ''}&event=${p.event ?? ''}&campaign=${p.campaign ?? ''}`);
   };
 
@@ -62,7 +63,7 @@ export default function PaymentHandoff() {
         {state === 'failed' ? (
           <>
             <Button label={tr('pay.tryAgain', 'Try again')} onPress={() => setState('waiting')} />
-            {p.flow === 'order' || p.flow === 'booking' ? <Button variant="plain" label={p.flow === 'order' ? tr('pay.cashInstead', 'Pay cash on delivery instead') : tr('pay.cashSessionInstead', 'Pay cash at the session instead')} onPress={() => succeed('cash')} /> : null}
+            {p.flow === 'order' || p.flow === 'booking' || p.flow === 'ride' ? <Button variant="plain" label={p.flow === 'order' ? tr('pay.cashInstead', 'Pay cash on delivery instead') : p.flow === 'ride' ? tr('pay.cashDriverInstead', 'Pay the driver in cash instead') : tr('pay.cashSessionInstead', 'Pay cash at the session instead')} onPress={() => succeed('cash')} /> : null}
           </>
         ) : (
           <Button variant="plain" label={tr('common.cancel', 'Cancel')} onPress={go.back} />
