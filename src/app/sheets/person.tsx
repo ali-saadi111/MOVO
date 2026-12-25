@@ -41,7 +41,7 @@ export default function Person() {
           <Text variant="subheadline" weight="600">{tr('person.rel', 'They are my…')}</Text>
           <ChipWrap options={rels} value={p.relationship} onChange={(r) => update(p.id, { relationship: r })} />
         </View>
-        <Button label={tr('caregiver.remove', 'Remove {{name}}', { name: p.firstName })} variant="destructive" onPress={() => { go.back(); setTimeout(() => go.push(`/sheets/confirm?kind=removePerson&id=${p.id}`), 60); }} />
+        <Button label={tr('caregiver.remove', 'Remove {{name}}', { name: p.firstName })} variant="destructive" onPress={() => { go.back(() => go.push(`/sheets/confirm?kind=removePerson&id=${p.id}`)); }} />
       </View>
     </Sheet>
   );

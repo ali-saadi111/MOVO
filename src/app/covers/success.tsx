@@ -1,29 +1,33 @@
 import { useLocalSearchParams } from 'expo-router';
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { ScrollView, View } from 'react-native';
 import Animated, { FadeInDown, ZoomIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { specialistPhoto } from '@/art/people';
 import { Image } from 'expo-image';
+import { serviceFor } from '@/features/care/booking';
 import { chairLabel } from '@/features/mobility/components';
 import { DRIVER, PICKUP, VANS, VAN_PHOTOS, spotById, type ChairKind, type VanKind } from '@/features/mobility/data';
 import { sync } from '@/data';
 import { paymentLabel } from '@/features/labels';
 import { useLang, useLocalized, useT } from '@/i18n';
 import { fmtTime } from '@/lib/dates';
+import { haptic } from '@/lib/haptics';
 import { formatMoney } from '@/lib/money';
 import { ltr } from '@/lib/rtl';
 import { useActivity } from '@/stores/activity';
 import { layout, space, useTheme } from '@/theme';
 import {
-  ArtImage, Avatar, Button, Celebration, Pressable, PulseRings, SuccessTick, Text, TicketCard, WalletGlyph, go, showBanner,
+  ArtImage, Avatar, Button, Celebration, Icon, Pop, Pressable, PulseRings, SuccessTick, Text, TicketCard, WalletGlyph, go, showBanner,
 } from '@/ui';
 
 const HOME_ADDRESS = 'Hamra, Makdessi St, Bldg 14';
 
 /** Confirmations as tickets: a glowing tick, one line, then a ticket you could show at the door. */
 export default function Success() {
+  // React Compiler drops the title and subtitle set in the branches below when this renders again.
+  'use no memo';
   const p = useLocalSearchParams<Record<string, string>>();
   const t = useTheme();
   const tr = useT();
@@ -34,6 +38,8 @@ export default function Success() {
   const total = p.total ? ltr(formatMoney(Number(p.total))) : '';
   const dayFmt = (iso: string) => new Intl.DateTimeFormat(lang === 'ar' ? 'ar-LB-u-nu-latn' : 'en-GB', { weekday: 'short', day: 'numeric', month: 'short' }).format(new Date(iso));
 
+  const [inWallet, setInWallet] = useState(false);
+
   let title = '';
   let subtitle = '';
   let ticket: ReactNode = null;
@@ -42,7 +48,7 @@ export default function Success() {
 
   if (p.flow === 'booking') {
     const sp = sync.specialist(p.specialist);
-    const svc = sp?.services[0];
+    const svc = sp ? serviceFor(sp, p.service) : undefined;
     const end = svc ? new Date(new Date(p.at).getTime() + svc.minutes * 60e3).toISOString() : p.at;
     title = tr('done.bookingTitle', 'Booking confirmed!');
     subtitle = tr('done.bookingSub', 'See you on {{when}}', { when: dayFmt(p.at) });
@@ -65,7 +71,7 @@ export default function Success() {
         footer={{ icon: 'mappin', text: p.where === 'clinic' && sp.clinic ? loc(sync.place(sp.clinic.placeId)?.street ?? { en: '', ar: '' }) : HOME_ADDRESS }}
       />
     ) : null;
-    primary = { label: tr('done.wallet', 'Add to Apple Wallet'), go: () => go.dismissTo('/(tabs)/(care)/care'), wallet: true };
+    primary = { label: tr('done.wallet', 'Add to Apple Wallet'), go: () => setInWallet(true), wallet: true };
     secondary = { label: tr('common.done', 'Done'), go: () => go.dismissTo('/(tabs)/(care)/care') };
   } else if (p.flow === 'order') {
     const o = orders.find((x) => x.id === p.id);
@@ -123,7 +129,7 @@ export default function Success() {
         footer={{ icon: 'mappin', text: venue ? `${loc(venue.name)}, ${loc(venue.street)}` : loc(ev.area) }}
       />
     ) : null;
-    primary = { label: tr('done.wallet', 'Add to Apple Wallet'), go: () => go.dismissTo('/(tabs)/(community)/community'), wallet: true };
+    primary = { label: tr('done.wallet', 'Add to Apple Wallet'), go: () => setInWallet(true), wallet: true };
     secondary = { label: tr('common.done', 'Done'), go: () => go.dismissTo('/(tabs)/(community)/community') };
   } else if (p.flow === 'ride') {
     const van = VANS[(p.van as VanKind) || 'van'];
@@ -151,7 +157,7 @@ export default function Success() {
       />
     );
     const track = () => { go.dismissTo('/(tabs)/(map)'); setTimeout(() => go.push(`/(tabs)/(map)/mobility/trip/${p.id}`), 50); };
-    primary = later ? { label: tr('done.wallet', 'Add to Apple Wallet'), go: () => go.dismissTo('/(tabs)/(map)'), wallet: true } : { label: tr('done.trackRide', 'Track your van'), go: track };
+    primary = later ? { label: tr('done.wallet', 'Add to Apple Wallet'), go: () => setInWallet(true), wallet: true } : { label: tr('done.trackRide', 'Track your van'), go: track };
     secondary = later ? { label: tr('common.done', 'Done'), go: () => go.dismissTo('/(tabs)/(map)') } : null;
   } else if (p.flow === 'donation') {
     const c = sync.campaign(p.campaign);
@@ -204,11 +210,11 @@ export default function Success() {
       <View style={{ paddingHorizontal: layout.margin, gap: space.xs, paddingTop: space.xs }}>
         {primary.wallet ? (
           <Animated.View entering={t.reduceMotion ? undefined : ZoomIn.delay(700).springify().damping(18)}>
-            <Pressable feedback="scale" onPress={primary.go} accessibilityRole="button" accessibilityLabel={primary.label}
+            <Pop trigger={inWallet} scale={1.05}><Pressable feedback="scale" disabled={inWallet} onPress={() => { haptic.success(); primary.go(); }} accessibilityRole="button" accessibilityLabel={inWallet ? tr('done.inWallet', 'Added to Apple Wallet') : primary.label}
               style={{ height: 56, borderRadius: 28, backgroundColor: '#000000', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
-              <WalletGlyph />
-              <Text variant="headline" weight="600" style={{ color: '#FFFFFF' }}>{primary.label}</Text>
-            </Pressable>
+              {inWallet ? <Animated.View key="ok" entering={ZoomIn.springify().damping(13).stiffness(220)}><Icon name="checkmark.circle.fill" size={24} color={{ raw: t.colors.accent }} /></Animated.View> : <WalletGlyph />}
+              <Text variant="headline" weight="600" style={{ color: '#FFFFFF' }}>{inWallet ? tr('done.inWallet', 'Added to Apple Wallet') : primary.label}</Text>
+            </Pressable></Pop>
           </Animated.View>
         ) : <Button label={primary.label} onPress={primary.go} />}
         {secondary ? <Button label={secondary.label} variant="plain" onPress={secondary.go} /> : null}

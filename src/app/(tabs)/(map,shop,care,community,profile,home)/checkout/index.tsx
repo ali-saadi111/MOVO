@@ -20,15 +20,16 @@ export default function Checkout() {
   const price = ltr(formatMoney(total));
   const edit = (kind: string) => go.push(`/sheets/checkout-edit?kind=${kind}`);
   const label = d.pay === 'cash' ? tr('checkout.place', 'Place order · {{total}}', { total: price }) : tr('checkout.payWith', 'Pay {{total}} with {{m}}', { total: price, m: paymentLabel(tr, d.pay) });
-  const blocked = !addr ? tr('checkout.needAddress', 'Add a delivery address') : d.phone.trim().length < 8 ? tr('checkout.needPhone', 'Add a delivery phone') : null;
+  // What's still missing. The button then opens that choice instead of paying.
+  const missing = !addr ? { label: tr('checkout.needAddress', 'Add a delivery address'), kind: 'address' } : d.phone.trim().length < 8 ? { label: tr('checkout.needPhone', 'Add a delivery phone'), kind: 'phone' } : null;
   const paySub = { cash: tr('pay.cashDelivery', 'Cash on delivery'), whish: tr('pay.whishSub', 'Finish in the Whish app'), omt: tr('pay.omtSub', 'Pay at any OMT branch with a code'), card: tr('pay.cardSub', 'Visa or Mastercard') }[d.pay];
   const names = items.map((x) => (x.qty > 1 ? `${x.qty}× ${loc(x.p.name)}` : loc(x.p.name))).join(', ');
 
   return (
     <Screen title={tr('checkout.title', 'Checkout')} variant="detail" contentBottom={STICKY_CTA_SPACE}
-      footer={<StickyCTA><Button label={label} disabledReason={blocked} onPress={() => go.push(`/covers/payment?flow=order&method=${d.pay}&total=${total}`)} /></StickyCTA>}
+      footer={<StickyCTA><Button label={missing?.label ?? label} variant={missing ? 'secondary' : 'primary'} onPress={() => (missing ? edit(missing.kind) : go.push(`/covers/payment?flow=order&method=${d.pay}&total=${total}`))} /></StickyCTA>}
       lead={(
-        <Pressable feedback="scale" onPress={go.back} accessibilityRole="button" accessibilityLabel={names}
+        <Pressable feedback="scale" onPress={() => go.back()} accessibilityRole="button" accessibilityLabel={names}
           style={{ marginHorizontal: layout.margin, padding: space.sm, gap: space.sm, flexDirection: 'row', alignItems: 'center', borderRadius: radii.card, ...continuous, backgroundColor: t.colors.bgElevated }}>
           {items.slice(0, 2).map((x) => <ProductThumb key={x.productId} image={x.p.images[0]} size={60} />)}
           <View style={{ flex: 1, gap: 1 }}>

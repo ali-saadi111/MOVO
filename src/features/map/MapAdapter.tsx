@@ -49,7 +49,7 @@ export function MapAdapter({ places, selectedId, onSelect, bottomPadding, topPad
         animationDuration={t.reduceMotion ? 0 : 300}
       />
       {showUser ? <LocationPuck puckBearingEnabled={false} pulsing={{ isEnabled: !t.reduceMotion }} /> : null}
-      {items.map((it) =>
+      {items.map((it, i) =>
         it.kind === 'cluster' ? (
           <MarkerView key={`c${it.id}`} coordinate={[it.lng, it.lat]} allowOverlap>
             <Pressable feedback="none" accessibilityRole="button" accessibilityLabel={`${it.count} places`}
@@ -60,7 +60,7 @@ export function MapAdapter({ places, selectedId, onSelect, bottomPadding, topPad
         ) : (
           <MarkerView key={it.place.id} coordinate={[it.place.lng, it.place.lat]} anchor={{ x: 0.5, y: 0.85 }} allowOverlap isSelected={it.place.id === selectedId}>
             <Pressable feedback="none" accessibilityRole="button" accessibilityLabel={it.place.name.en} onPress={() => onSelect(it.place.id)}>
-              <MapPin level={it.place.rating.level} selected={it.place.id === selectedId} />
+              <MapPin level={it.place.rating.level} selected={it.place.id === selectedId} index={i} />
             </Pressable>
           </MarkerView>
         ),

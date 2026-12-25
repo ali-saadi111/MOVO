@@ -1,8 +1,10 @@
-import { useId, type ReactNode } from 'react';
+import { useContext, useId, type ReactNode } from 'react';
 import { StyleSheet, View, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
+import Animated, { Extrapolation, interpolate, useAnimatedStyle } from 'react-native-reanimated';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { continuous, layout, radii, space, useTheme } from '@/theme';
+import { Enter, ScrollYContext } from './motion';
 import { Text } from './Text';
 import { useTone } from './tone';
 
@@ -21,11 +23,35 @@ export function PageTitle({ children, lines = 2, style }: { children: string; li
   );
 }
 
+/**
+ * What sits on the colour field: the title (with a tab's round buttons) and the page's lead.
+ * The title slides in when the page opens; on scroll the field trails behind the sheet and the title fades.
+ */
+export function FieldHeader({ title, tab, bigTitle, actions, lead, style }: { title: string; tab?: boolean; bigTitle?: boolean; actions?: ReactNode; lead?: ReactNode; style?: StyleProp<ViewStyle> }) {
+  const t = useTheme();
+  const y = useContext(ScrollYContext);
+  const trail = useAnimatedStyle(() => ({ transform: [{ translateY: t.reduceMotion ? 0 : Math.max(0, y?.value ?? 0) * 0.28 }] }));
+  const fade = useAnimatedStyle(() => ({ opacity: interpolate(y?.value ?? 0, [8, 76], [1, 0], Extrapolation.CLAMP) }));
+  return (
+    <Animated.View style={[{ paddingBottom: space.lg, gap: space.md }, style, trail]}>
+      {tab ? (
+        <Animated.View style={[{ flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 52, paddingHorizontal: layout.margin }, fade]}>
+          <Enter from="start" style={{ flex: 1 }}><PageTitle lines={1}>{title}</PageTitle></Enter>
+          <View style={{ flexDirection: 'row', gap: space.xs }}>{actions}</View>
+        </Animated.View>
+      ) : bigTitle && title ? (
+        <Animated.View style={fade}><Enter from="start"><PageTitle style={{ paddingHorizontal: layout.margin, paddingTop: 2 }}>{title}</PageTitle></Enter></Animated.View>
+      ) : null}
+      {lead ? <Enter delay={50} distance={18} style={{ gap: space.md }}>{lead}</Enter> : null}
+    </Animated.View>
+  );
+}
+
 /** The white sheet a page's content sits on, rising over its colour field or photo. */
 export function PageSheet({ children, over, style }: { children?: ReactNode; /** Pull the sheet up over a photo. */ over?: boolean; style?: StyleProp<ViewStyle> }) {
   const t = useTheme();
   return (
-    <View style={[{ flexGrow: 1, borderTopLeftRadius: radii.sheet, borderTopRightRadius: radii.sheet, ...continuous, backgroundColor: t.colors.bgPrimary, paddingTop: space.lg, marginTop: over ? -radii.sheet : 0 }, style]}>{children}</View>
+    <Enter solid delay={60} distance={44} style={[{ flexGrow: 1, borderTopLeftRadius: radii.sheet, borderTopRightRadius: radii.sheet, ...continuous, backgroundColor: t.colors.bgPrimary, paddingTop: space.lg, marginTop: over ? -radii.sheet : 0 }, style]}>{children}</Enter>
   );
 }
 

@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { View } from 'react-native';
-import Animated, { FadeIn, FadeInDown, FadeOutDown } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeInDown, FadeOutDown, ZoomIn } from 'react-native-reanimated';
 
 import { useT } from '@/i18n';
 import { announce } from '@/lib/a11y';
@@ -8,6 +8,7 @@ import { continuous, layout, radii, space, useTheme } from '@/theme';
 import { Button } from './Button';
 import { Icon } from './Icon';
 import type { IconName } from './symbols';
+import { Enter } from './motion';
 import { Text } from './Text';
 import { useTone } from './tone';
 
@@ -15,11 +16,11 @@ export function EmptyState({ symbol, message, actionLabel, onAction }: { symbol:
   const c = useTheme().tints[useTone()];
   return (
     <Animated.View entering={FadeIn.duration(200)} style={{ alignItems: 'center', paddingHorizontal: space.xxl, paddingVertical: space.xxxl, gap: space.md }}>
-      <View style={{ width: 96, height: 96, borderRadius: 32, ...continuous, backgroundColor: c.bg, alignItems: 'center', justifyContent: 'center' }}>
+      <Animated.View entering={ZoomIn.springify().damping(12).stiffness(170)} style={{ width: 96, height: 96, borderRadius: 32, ...continuous, backgroundColor: c.bg, alignItems: 'center', justifyContent: 'center' }}>
         <Icon name={symbol} size={42} color={{ raw: c.ink }} fill />
-      </View>
-      <Text variant="headline" weight="600" align="center" style={{ maxWidth: 300 }}>{message}</Text>
-      {actionLabel ? <View style={{ alignItems: 'center' }}><Button label={actionLabel} onPress={onAction} size="medium" fullWidth={false} /></View> : null}
+      </Animated.View>
+      <Enter delay={90} distance={14}><Text variant="headline" weight="600" align="center" style={{ maxWidth: 300 }}>{message}</Text></Enter>
+      {actionLabel ? <Enter delay={150} distance={14} style={{ alignItems: 'center' }}><Button label={actionLabel} onPress={onAction} size="medium" fullWidth={false} /></Enter> : null}
     </Animated.View>
   );
 }

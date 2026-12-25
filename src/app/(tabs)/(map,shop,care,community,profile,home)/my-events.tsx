@@ -19,7 +19,7 @@ export default function MyEvents() {
       {!events.length && !gifts.length ? <EmptyState symbol="person.3" message={tr('myEvents.emptyBoth', 'You haven’t joined an event or given to a campaign yet.')} actionLabel={tr('myEvents.find', 'See activities')} onAction={() => go.push('/(tabs)/(community)/community')} /> : null}
       {events.length ? (
         <Section header={tr('myEvents.joined', 'Events you joined')}>
-          {events.map((e) => { const ev = sync.event(e.eventId); return ev ? <ListRow key={e.eventId} leading={<ProductThumb image={ev.image} />} title={loc(ev.title)} subtitle={`${fmtDay(ev.startsAt, lang)}, ${tr('done.code', 'Your spot code')} ${e.code}`} onPress={() => push(`/event/${ev.id}`)} /> : null; })}
+          {events.map((e) => { const ev = sync.event(e.eventId); return ev ? <ListRow key={e.eventId} leading={<ProductThumb image={ev.image} />} title={loc(ev.title)} subtitle={`${fmtDay(ev.startsAt, lang)}, ${e.waiting ? tr('event.onList', 'You’re on the waiting list') : `${tr('done.code', 'Your spot code')} ${e.code}`}`} onPress={() => push(`/event/${ev.id}`)} /> : null; })}
         </Section>
       ) : null}
       {gifts.length ? (

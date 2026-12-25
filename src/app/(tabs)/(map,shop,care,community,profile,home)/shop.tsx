@@ -17,9 +17,10 @@ import { haptic } from '@/lib/haptics';
 import { cartCount, useCart } from '@/stores/cart';
 import { useCaregiver } from '@/stores/caregiver';
 import { useDev } from '@/stores/dev';
+import { useFilters } from '@/stores/filters';
 import { layout, space, useTheme } from '@/theme';
 import {
-  ActingForBar, EmptyState, ErrorState, GlassSurface, Icon, OfflinePill, ProductCard, PromoCarousel, Pressable, RoundButton, Screen, SectionHeader, Segmented, Skeleton, Text, go, useMobilityFor, useTabNav,
+  ActingForBar, EmptyState, ErrorState, GlassSurface, Icon, OfflinePill, Pop, ProductCard, PromoCarousel, Pressable, RoundButton, Screen, SectionHeader, Segmented, Skeleton, Text, go, useFillStyle, useMobilityFor, useTabNav,
 } from '@/ui';
 
 /** Category pills: each filters the grid on this screen. */
@@ -54,7 +55,12 @@ function ShopHome() {
   const fresh = useMemo(() => [...all].sort((a, b) => b.createdAt.localeCompare(a.createdAt)), [all]);
   // Deals only show once some product has a compare-at price.
   const hasDeals = all.some((p) => p.compareAtCents);
-  const forYou = mob ? all.filter((p) => p.fitsMobility.includes(mob) && p.category === 'mobility' && p.stock.status !== 'out').slice(0, 8) : [];
+  const picksHidden = useFilters((s) => s.picksHidden);
+  const skip = useFilters((s) => s.picksSkip);
+  const fits = mob && !picksHidden ? all.filter((p) => p.fitsMobility.includes(mob) && p.category === 'mobility' && p.stock.status !== 'out') : [];
+  // “Fewer like this” moves on to the next ones that fit.
+  const from = fits.length ? skip % fits.length : 0;
+  const forYou = [...fits.slice(from), ...fits.slice(0, from)].slice(0, 8);
   const list = useMemo(() => {
     const base = cat ? all.filter((p) => p.category === cat) : all;
     const sorted = sort === 0 ? [...base].sort(popular) : sort === 1 ? [...base].sort((a, b) => b.createdAt.localeCompare(a.createdAt)) : base.filter((p) => p.compareAtCents);
@@ -92,7 +98,7 @@ function ShopHome() {
       lead={
         <>
           <View style={{ flexDirection: 'row', paddingHorizontal: layout.margin }}>{search(t.colors.bgElevated)}</View>
-          {mob && (q.isLoading || forYou.length) ? (
+          {mob && !picksHidden && (q.isLoading || forYou.length) ? (
             <View style={{ marginTop: space.xs }}>
               <SectionHeader title={tr('shop.forYouShort', 'Picked for you')} actionLabel={tr('why.short', 'Why these?')} onAction={() => go.push('/sheets/why-this')} style={{ marginBottom: space.xs }} />
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: layout.margin, gap: space.sm }} accessibilityLabel={tr('shop.forYouTitle', 'Picked for {{m}} users', { m: mobilityLabel(tr, mob).toLowerCase() })}>
@@ -157,10 +163,15 @@ function ShopHome() {
 
 function CatPill({ label, image, tint, selected, onPress }: { label: string; image?: number | { uri: string }; tint?: TintName; selected: boolean; onPress: () => void }) {
   const t = useTheme();
+  const fill = useFillStyle(selected, t.colors.fill, t.colors.buttonPrimaryBg);
   return (
     <Pressable onPress={onPress} feedback="scale" accessibilityRole="tab" accessibilityState={{ selected }} accessibilityLabel={label}
-      style={{ height: 44, borderRadius: 22, flexDirection: 'row', alignItems: 'center', gap: 8, paddingStart: image && !selected ? 5 : 17, paddingEnd: 17, backgroundColor: selected ? t.colors.buttonPrimaryBg : t.colors.fill }}>
-      {image && !selected ? <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: tint ? t.tints[tint].soft : '#FFFFFF', overflow: 'hidden', padding: 3 }}><Image source={image} style={{ flex: 1, mixBlendMode: 'multiply' } as never} contentFit="contain" /></View> : null}
+      style={[{ height: 44, borderRadius: 22, flexDirection: 'row', alignItems: 'center', gap: 8, paddingStart: image ? 5 : 17, paddingEnd: 17 }, fill]}>
+      {image ? (
+        <Pop trigger={selected} scale={1.14}>
+          <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: tint ? t.tints[tint].soft : '#FFFFFF', overflow: 'hidden', padding: 3 }}><Image source={image} style={{ flex: 1, mixBlendMode: 'multiply' } as never} contentFit="contain" /></View>
+        </Pop>
+      ) : null}
       <Text variant="subheadline" weight="600" style={{ color: selected ? t.colors.buttonPrimaryFg : t.colors.textPrimary }}>{label}</Text>
     </Pressable>
   );

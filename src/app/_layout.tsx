@@ -4,6 +4,7 @@ import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
 import { Platform, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { ReduceMotion, ReducedMotionConfig } from 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import '@/i18n';
@@ -36,6 +37,8 @@ export default function RootLayout() {
   const navTheme = { ...nav, colors: { ...nav.colors, primary: t.colors.tint, background: t.colors.bgPrimary, card: t.colors.bgPrimary, text: t.colors.textPrimary, border: t.colors.separator } };
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
+      {/* The app's own Reduce Motion switch stills every entering and exiting animation too. */}
+      <ReducedMotionConfig mode={t.reduceMotion ? ReduceMotion.Always : ReduceMotion.System} />
       <SafeAreaProvider>
         <QueryClientProvider client={queryClient}>
           <ThemeProvider value={navTheme}>
@@ -56,6 +59,7 @@ export default function RootLayout() {
                   <Stack.Screen name="sheets/report" options={sheet([1])} />
                   <Stack.Screen name="sheets/request-place" options={sheet([1])} />
                   <Stack.Screen name="sheets/why-this" options={sheet([0.55, 1])} />
+                  <Stack.Screen name="sheets/privacy" options={sheet([0.6, 1])} />
                   <Stack.Screen name="sheets/support" options={sheet([0.42, 1])} />
                   <Stack.Screen name="sheets/join" options={sheet([0.45, 0.7])} />
                   <Stack.Screen name="sheets/donate" options={sheet([0.62, 1])} />

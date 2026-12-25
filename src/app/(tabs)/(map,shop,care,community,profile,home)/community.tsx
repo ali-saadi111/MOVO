@@ -15,7 +15,7 @@ import { haptic } from '@/lib/haptics';
 import { useActivity } from '@/stores/activity';
 import { useCaregiver } from '@/stores/caregiver';
 import { layout, space } from '@/theme';
-import { ActingForBar, EmptyState, ErrorState, GlassSurface, Screen, Segmented, Skeleton, go, useTabNav } from '@/ui';
+import { ActingForBar, EmptyState, Enter, ErrorState, GlassSurface, Screen, Segmented, Skeleton, go, useTabNav } from '@/ui';
 
 type Filter = 'all' | 'week' | 'free' | 'sports' | 'workshop' | 'meetup';
 
@@ -44,8 +44,9 @@ function Community() {
   const all = ev.data ?? [];
   const shown = all.filter((e) => filter === 'all' || (filter === 'week' ? isThisWeek(e) : filter === 'free' ? !e.priceCents : e.type === filter));
   const groups = groupByWeek(shown);
-  const joinedIds = new Set(mine.map((m) => m.eventId));
-  const nextMine = mine.map((m) => ({ m, e: sync.event(m.eventId) })).filter((x) => x.e && new Date(x.e.endsAt).getTime() > now).sort((a, b) => a.e!.startsAt.localeCompare(b.e!.startsAt))[0];
+  const joinedIds = new Set(mine.filter((m) => !m.waiting).map((m) => m.eventId));
+  const waitingIds = new Set(mine.filter((m) => m.waiting).map((m) => m.eventId));
+  const nextMine = mine.filter((m) => !m.waiting).map((m) => ({ m, e: sync.event(m.eventId) })).filter((x) => x.e && new Date(x.e.endsAt).getTime() > now).sort((a, b) => a.e!.startsAt.localeCompare(b.e!.startsAt))[0];
   const marathon = all.find((e) => e.id === 'ev_marathon');
   const campaigns = cmp.data ?? [];
   const raisedOf = (id: string, base: number) => base + gifts.filter((g) => g.campaignId === id).reduce((n, g) => n + g.amountCents, 0);
@@ -90,20 +91,20 @@ function Community() {
       <ActingForBar onSwitchBack={() => switchTo(null)} />
 
       {tab === 0 ? (
-        <Animated.View key="a" entering={FadeIn.duration(200)}>
-          {nextMine?.e ? <GoingStub ev={nextMine.e} code={nextMine.m.code} onPress={() => push(`/event/${nextMine.e!.id}`)} /> : null}
+        <Enter key="a" from="start" distance={36}>
+          {nextMine?.e ? <Enter><GoingStub ev={nextMine.e} code={nextMine.m.code} onPress={() => push(`/event/${nextMine.e!.id}`)} /></Enter> : null}
           <View onLayout={(e: LayoutChangeEvent) => setPillsY(e.nativeEvent.layout.y)} style={{ opacity: pinned ? 0 : 1 }}>{pills}</View>
           {ev.isLoading ? <RowSkeletons /> : ev.isError && !ev.data ? <ErrorState onRetry={() => ev.refetch()} /> : !shown.length ? (
             <EmptyState symbol="calendar" message={tr('comm.noEvents', 'No activities coming up. New ones are added every week.')} actionLabel={tr('comm.seeAll', 'See all activities')} onAction={() => setFilter('all')} />
           ) : groups.map((g) => (
             <View key={g.key}>
               <GroupLabel label={groupLabel[g.key]} />
-              {g.items.map((e, i) => <EventRow key={e.id} ev={e} first={i === 0} index={i} joined={joinedIds.has(e.id)} onPress={() => push(`/event/${e.id}`)} onJoin={() => join(e.id)} />)}
+              {g.items.map((e, i) => <EventRow key={e.id} ev={e} first={i === 0} index={i} joined={joinedIds.has(e.id)} waiting={waitingIds.has(e.id)} onPress={() => push(`/event/${e.id}`)} onJoin={() => join(e.id)} />)}
             </View>
           ))}
-        </Animated.View>
+        </Enter>
       ) : (
-        <Animated.View key="d" entering={FadeIn.duration(200)}>
+        <Enter key="d" from="end" distance={36}>
           <RaisedStrip cents={total} donors={donors} />
           {cmp.isLoading ? <RowSkeletons /> : cmp.isError && !cmp.data ? <ErrorState onRetry={() => cmp.refetch()} /> : !campaigns.length ? (
             <EmptyState symbol="gift" message={tr('comm.noCampaigns', 'No campaigns right now.')} />
@@ -115,7 +116,7 @@ function Community() {
               {finished.map((c, i) => <CampaignRow key={c.id} c={c} first={i === 0} index={i} raisedCents={raisedOf(c.id, c.raisedCents)} onPress={() => push(`/campaign/${c.id}`)} />)}
             </>
           )}
-        </Animated.View>
+        </Enter>
       )}
     </Screen>
   );

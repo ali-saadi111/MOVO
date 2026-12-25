@@ -1,10 +1,11 @@
 import { Children, Fragment, isValidElement, type ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import Animated, { ZoomIn } from 'react-native-reanimated';
+import Animated, { ZoomIn, ZoomOut } from 'react-native-reanimated';
 
 import { haptic } from '@/lib/haptics';
 import { continuous, layout, radii, space, useTheme } from '@/theme';
 import { Icon } from './Icon';
+import { useFillStyle } from './motion';
 import { Pressable } from './Pressable';
 import type { IconName } from './symbols';
 import { Text } from './Text';
@@ -66,7 +67,7 @@ export function ListRow({ icon, title, subtitle, trailing = { type: 'chevron' },
         </View>
       ) : null}
       {trailing.type === 'check' && trailing.on ? (
-        <Animated.View entering={ZoomIn.springify().damping(15).stiffness(200)}>
+        <Animated.View entering={ZoomIn.springify().damping(15).stiffness(200)} exiting={ZoomOut.duration(120)}>
           <Icon name="checkmark" size={18} weight="bold" color={t.scheme === 'dark' ? 'accent' : 'tint'} />
         </Animated.View>
       ) : null}
@@ -96,12 +97,13 @@ export function ListRow({ icon, title, subtitle, trailing = { type: 'chevron' },
 /** Onboarding choice row: 64 pt with a trailing ✓. */
 export function ChoiceRow({ title, subtitle, selected, onPress, icon, multi }: { title: string; subtitle?: string; selected: boolean; onPress: () => void; icon?: IconName; multi?: boolean }) {
   const t = useTheme();
+  const fill = useFillStyle(selected, t.colors.bgElevated, t.colors.bgSelected, [t.colors.separator, t.colors.accent]);
   return (
     <Pressable
       onPress={() => { haptic.selection(); onPress(); }}
       accessibilityRole={multi ? 'checkbox' : 'radio'}
       accessibilityState={{ checked: selected }}
-      style={{ minHeight: 64, borderRadius: radii.card, ...continuous, paddingHorizontal: space.md, paddingVertical: space.sm, flexDirection: 'row', alignItems: 'center', gap: space.sm, backgroundColor: selected ? t.colors.bgSelected : t.colors.bgElevated, borderWidth: selected ? 2 : t.highContrast ? 1.5 : StyleSheet.hairlineWidth, borderColor: selected ? t.colors.accent : t.colors.separator }}
+      style={[{ minHeight: 64, borderRadius: radii.card, ...continuous, paddingHorizontal: space.md, paddingVertical: space.sm, flexDirection: 'row', alignItems: 'center', gap: space.sm, borderWidth: 1.5 }, fill]}
     >
       {icon ? <Icon name={icon} size={24} color="tint" rendering="hierarchical" /> : null}
       <View style={{ flex: 1, gap: 2 }}>

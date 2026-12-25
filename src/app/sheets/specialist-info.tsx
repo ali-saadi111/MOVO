@@ -71,7 +71,7 @@ export default function SpecialistInfo() {
           {clinic ? (
             <View style={{ marginHorizontal: layout.margin }}>
               <Text variant="footnote" color="textSecondary" style={{ marginStart: space.md, marginBottom: 6, textTransform: t.rtl ? 'none' : 'uppercase' }}>{tr('care.clinic', 'At the clinic')}</Text>
-              <Pressable feedback="highlight" onPress={() => { go.back(); setTimeout(() => go.push(`/(tabs)/(care)/place/${clinic.id}`), 30); }} accessibilityRole="link"
+              <Pressable feedback="highlight" onPress={() => { go.back(() => go.push(`/(tabs)/(care)/place/${clinic.id}`)); }} accessibilityRole="link"
                 style={{ flexDirection: 'row', gap: space.sm, alignItems: 'center', padding: space.sm, borderRadius: 16, backgroundColor: t.colors.bgElevated }}>
                 <View style={{ width: 64, height: 64, borderRadius: 14, overflow: 'hidden' }}><ArtImage image={clinic.hero} aspect={1} radius={14} edge={false} /></View>
                 <View style={{ flex: 1, gap: 4 }}>

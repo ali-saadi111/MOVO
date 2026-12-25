@@ -14,6 +14,7 @@ import { PageIndicator } from './basics';
 import { Icon } from './Icon';
 import { IconButton } from './IconButton';
 import { Section } from './lists';
+import { Breathe, GrowBar, useFillStyle } from './motion';
 import { Pressable } from './Pressable';
 import { Text } from './Text';
 import { edges } from '@/lib/rtl';
@@ -53,6 +54,7 @@ export function PaymentMethodPicker({ value, onChange, allowCash = true, cashLab
 
 function PayRow({ method, title, subtitle, selected, onPress }: { method: PayMethod; title: string; subtitle: string; selected: boolean; onPress: () => void }) {
   const t = useTheme();
+  const dot = useFillStyle(selected, 'rgba(34,211,156,0)', t.colors.accent, [t.colors.separator, t.colors.accent]);
   return (
     <Pressable feedback="highlight" onPress={() => { haptic.selection(); onPress(); }} accessibilityRole="radio" accessibilityState={{ checked: selected }} accessibilityLabel={`${title}, ${subtitle}`}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 68, paddingHorizontal: layout.margin, paddingVertical: space.xs }}>
@@ -61,9 +63,9 @@ function PayRow({ method, title, subtitle, selected, onPress }: { method: PayMet
           <Text variant="callout" weight="600">{title}</Text>
           <Text variant="footnote" color="textSecondary">{subtitle}</Text>
         </View>
-        <View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: selected ? 0 : 1.5, borderColor: t.colors.separator, backgroundColor: selected ? t.colors.accent : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
+        <Animated.View style={[{ width: 24, height: 24, borderRadius: 12, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' }, dot]}>
           {selected ? <Animated.View entering={ZoomIn.springify().damping(15).stiffness(200)}><Icon name="checkmark" size={12} weight="bold" color={{ raw: '#013447' }} /></Animated.View> : null}
-        </View>
+        </Animated.View>
       </View>
     </Pressable>
   );
@@ -144,17 +146,27 @@ export function TimeSlotGrid({ slots, value, onChange, compact }: { slots: Slot[
   );
 }
 
+/** An order's steps. The line runs down to where the order is now, and that step breathes. */
 export function OrderTimeline({ steps }: { steps: { title: string; at?: string; done: boolean; current?: boolean; extra?: React.ReactNode }[] }) {
   const t = useTheme();
+  const now = steps.reduce((n, s, i) => (s.done ? i : n), 0);
   return (
     <View style={{ paddingHorizontal: layout.margin }}>
       {steps.map((s, i) => (
         <View key={s.title} style={{ flexDirection: 'row', gap: space.md }}>
           <View style={{ alignItems: 'center', width: 24 }}>
-            <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: s.done ? t.colors.accent : t.colors.fill, alignItems: 'center', justifyContent: 'center', borderWidth: s.current ? 2 : 0, borderColor: t.colors.accent }}>
-              {s.done ? <Icon name="checkmark" size={12} weight="bold" color={{ raw: '#013447' }} /> : null}
-            </View>
-            {i < steps.length - 1 ? <View style={{ width: 2, flex: 1, minHeight: 28, backgroundColor: steps[i + 1].done ? t.colors.accent : t.colors.fill, marginVertical: 2 }} /> : null}
+            <Breathe active={i === now && now < steps.length - 1} style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: t.colors.fill, alignItems: 'center', justifyContent: 'center', borderWidth: s.current ? 2 : 0, borderColor: t.colors.accent }}>
+              {s.done ? (
+                <Animated.View entering={ZoomIn.delay(200 + i * 220).springify().damping(13).stiffness(200)} style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: t.colors.accent, alignItems: 'center', justifyContent: 'center' }}>
+                  <Icon name="checkmark" size={12} weight="bold" color={{ raw: '#013447' }} />
+                </Animated.View>
+              ) : null}
+            </Breathe>
+            {i < steps.length - 1 ? (
+              <View style={{ width: 2, flex: 1, minHeight: 28, backgroundColor: t.colors.fill, marginVertical: 2 }}>
+                <GrowBar vertical value={steps[i + 1].done ? 1 : 0} delay={280 + i * 220} style={{ width: 2, backgroundColor: t.colors.accent }} />
+              </View>
+            ) : null}
           </View>
           <View style={{ flex: 1, paddingBottom: space.lg, gap: 2 }}>
             <Text variant="headline" color={s.done || s.current ? 'textPrimary' : 'textSecondary'}>{s.title}</Text>

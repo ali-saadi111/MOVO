@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { ScrollView, Switch as RNSwitch, TextInput, View, type StyleProp, type ViewStyle } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import Animated, { FadeInUp, useAnimatedStyle, useSharedValue, withDelay, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 
 import { haptic } from '@/lib/haptics';
 import { continuous, layout, radii, space, springs, useTheme } from '@/theme';
@@ -8,6 +8,7 @@ import { bodyFont } from '@/theme/fonts';
 import { Icon } from './Icon';
 import type { IconName } from './symbols';
 import { TabIcon, type TabGlyph } from './TabIcon';
+import { RollingText, Shake, useFillStyle } from './motion';
 import { Pressable } from './Pressable';
 import { Text } from './Text';
  
@@ -15,25 +16,24 @@ import { Text } from './Text';
 /** A plain text pill. Selected turns solid, so it reads by contrast as well as colour. */
 export function Chip({ label, selected, onPress, icon, field }: { label: string; selected?: boolean; onPress?: () => void; icon?: ReactNode; /** On a colour field: a white pill. */ field?: boolean }) {
   const t = useTheme();
+  const fill = useFillStyle(!!selected, field ? t.colors.bgElevated : t.colors.fill, t.colors.buttonPrimaryBg, [t.colors.separator, t.colors.separator]);
   return (
     <Pressable
       onPress={() => { haptic.selection(); onPress?.(); }}
       accessibilityRole="button"
       accessibilityState={{ selected: !!selected }}
       accessibilityLabel={label}
-      style={{
+      style={[{
         minHeight: 40,
         marginVertical: 4,
         paddingHorizontal: space.md,
         borderRadius: radii.capsule,
         ...continuous,
-        backgroundColor: selected ? t.colors.buttonPrimaryBg : field ? t.colors.bgElevated : t.colors.fill,
         borderWidth: t.highContrast ? 1 : 0,
-        borderColor: t.colors.separator,
         flexDirection: 'row',
         alignItems: 'center',
         gap: 6,
-      }}
+      }, fill]}
     >
       {icon}
       <Text variant="subheadline" weight="600" maxFontSizeMultiplier={1.8} style={selected ? { color: t.colors.buttonPrimaryFg } : undefined}>{label}</Text>
@@ -118,7 +118,7 @@ export function Stepper({ value, onChange, onRemoveLast, min = 1, max = 10, labe
   return (
     <View accessibilityLabel={label} accessibilityValue={{ now: value }} style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: t.colors.fill, borderRadius: radii.capsule, ...continuous, alignSelf: 'flex-start' }}>
       {value <= min && onRemoveLast ? btn('trash', onRemoveLast, 'Remove') : btn('minus', () => { haptic.selection(); onChange(value - 1); }, 'Decrease', value <= min)}
-      <Text variant="headline" tabular style={{ minWidth: 24, textAlign: 'center' }}>{value}</Text>
+      <RollingText value={value} variant="headline" style={{ minWidth: 24, textAlign: 'center' }} />
       {btn('plus', () => { haptic.selection(); onChange(value + 1); }, 'Increase', value >= max)}
     </View>
   );
@@ -132,7 +132,7 @@ export function StarRating({ value, onChange, size = 28, label }: { value: numbe
         const icon = <Icon name={name} size={size} color={value >= n - 0.5 ? 'accent' : 'textTertiary'} mirrorInRTL={name === 'star.leadinghalf.filled'} />;
         return onChange ? (
           <Pressable key={n} onPress={() => { haptic.selection(); onChange(n); }} accessibilityRole="button" accessibilityLabel={`${n} stars`} style={{ width: layout.target, height: layout.target, alignItems: 'center', justifyContent: 'center' }}>
-            <PopOnSelect active={value >= n}>{icon}</PopOnSelect>
+            <PopOnSelect active={value >= n} delay={(n - 1) * 45}>{icon}</PopOnSelect>
           </Pressable>
         ) : <View key={n}>{icon}</View>;
       })}
@@ -140,12 +140,13 @@ export function StarRating({ value, onChange, size = 28, label }: { value: numbe
   );
 }
 
-function PopOnSelect({ active, children }: { active: boolean; children: ReactNode }) {
+/** The stars you give light up one after another. */
+function PopOnSelect({ active, delay = 0, children }: { active: boolean; delay?: number; children: ReactNode }) {
   const t = useTheme();
   const s = useSharedValue(1);
   useEffect(() => {
-    if (active && !t.reduceMotion) { s.value = 0.7; s.value = withSpring(1, springs.bouncy); }
-  }, [active, s, t.reduceMotion]);
+    if (active && !t.reduceMotion) s.value = withDelay(delay, withSequence(withTiming(0.6, { duration: 60 }), withSpring(1, springs.bouncy)));
+  }, [active, delay, s, t.reduceMotion]);
   const st = useAnimatedStyle(() => ({ transform: [{ scale: s.value }] }));
   return <Animated.View style={st}>{children}</Animated.View>;
 }
@@ -160,7 +161,7 @@ export function TextField({ label, value, onChangeText, helper, error, secure, m
   return (
     <View style={{ gap: space.xs }}>
       <Text variant="subheadline" weight="600">{label}</Text>
-      <View style={{ flexDirection: 'row', alignItems: multiline ? 'flex-start' : 'center', minHeight: multiline ? 120 : layout.target + 4, borderRadius: radii.input, ...continuous, backgroundColor: t.colors.fill, borderWidth: error ? 1.5 : focus || t.highContrast ? 1.5 : 0, borderColor: error ? t.colors.danger : focus ? t.colors.tint : t.colors.separator, paddingHorizontal: space.md }}>
+      <Shake trigger={error} style={{ flexDirection: 'row', alignItems: multiline ? 'flex-start' : 'center', minHeight: multiline ? 120 : layout.target + 4, borderRadius: radii.input, ...continuous, backgroundColor: t.colors.fill, borderWidth: 1.5, borderColor: error ? t.colors.danger : focus ? t.colors.tint : t.highContrast ? t.colors.separator : 'transparent', paddingHorizontal: space.md }}>
         <TextInput
           value={value}
           onChangeText={onChangeText}
@@ -183,12 +184,12 @@ export function TextField({ label, value, onChangeText, helper, error, secure, m
             <Icon name={hidden ? 'eye' : 'eye.slash'} size={18} color="textSecondary" />
           </Pressable>
         ) : null}
-      </View>
+      </Shake>
       {error ? (
-        <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
+        <Animated.View entering={FadeInUp.duration(180)} accessibilityLiveRegion="polite" style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
           <Icon name="exclamationmark.triangle" size={14} color="danger" />
           <Text variant="footnote" color="danger">{error}</Text>
-        </View>
+        </Animated.View>
       ) : helper || maxLength ? (
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
           <Text variant="footnote" color="textSecondary">{helper ?? ''}</Text>

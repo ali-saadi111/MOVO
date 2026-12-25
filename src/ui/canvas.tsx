@@ -5,6 +5,7 @@ import Animated, { FadeInDown, useAnimatedStyle, useSharedValue, withDelay, with
 import { haptic } from '@/lib/haptics';
 import { continuous, layout, radii, space, springs, useTheme, type ColorTokens } from '@/theme';
 import { Icon } from './Icon';
+import { Pop } from './motion';
 import { Pressable } from './Pressable';
 import type { IconName } from './symbols';
 import { Text } from './Text';
@@ -34,9 +35,9 @@ export function RoundButton({ icon, label, onPress, dot, count, shake }: { icon:
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: t.colors.bgElevated, alignItems: 'center', justifyContent: 'center' }}>
       <Animated.View style={s}><Icon name={icon} size={20} weight="medium" color="textPrimary" /></Animated.View>
       {count ? (
-        <View style={{ position: 'absolute', top: 4, ...edges(t.rtl, { end: 2 }), minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, backgroundColor: t.colors.buttonPrimaryBg, alignItems: 'center', justifyContent: 'center' }}>
+        <Pop trigger={count} style={{ position: 'absolute', top: 4, ...edges(t.rtl, { end: 2 }), minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, backgroundColor: t.colors.buttonPrimaryBg, alignItems: 'center', justifyContent: 'center' }}>
           <Text variant="caption2" weight="700" tabular style={{ color: t.colors.buttonPrimaryFg }} maxFontSizeMultiplier={1.2}>{count}</Text>
-        </View>
+        </Pop>
       ) : dot ? <View style={{ position: 'absolute', top: 11, ...edges(t.rtl, { end: 12 }), width: 9, height: 9, borderRadius: 5, backgroundColor: '#E5484D', borderWidth: 1.5, borderColor: t.colors.bgElevated }} /> : null}
     </Pressable>
   );

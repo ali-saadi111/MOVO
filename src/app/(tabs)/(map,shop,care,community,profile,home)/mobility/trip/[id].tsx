@@ -2,7 +2,7 @@ import { Image } from 'expo-image';
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Share, View } from 'react-native';
-import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { specialistPhoto } from '@/art/people';
@@ -17,7 +17,7 @@ import { ltr } from '@/lib/rtl';
 import { call, openWhatsApp } from '@/lib/whatsapp';
 import { useRides } from '@/stores/rides';
 import { brand, continuous, layout, radii, space, useTheme } from '@/theme';
-import { Avatar, Button, EmptyState, Icon, PageSheet, PageTitle, Pressable, Screen, StarRating, Text, TopShade, go, showBanner, type IconName } from '@/ui';
+import { Avatar, Button, EmptyState, GrowBar, HeroParallax, Icon, PageSheet, PageTitle, Pressable, Screen, StarRating, Text, TopShade, go, showBanner, type IconName } from '@/ui';
 
 /** Where the van starts before it heads to you: a few blocks north-east. */
 const START = { lat: PICKUP.lat + 0.0042, lng: PICKUP.lng + 0.0068 };
@@ -52,7 +52,6 @@ export default function Trip() {
   const loc = useLocalized();
   const insets = useSafeAreaInsets();
   const ride = useRides((s) => s.rides.find((r) => r.id === p.id));
-  const cancelRide = useRides((s) => s.cancelRide);
   const finishRide = useRides((s) => s.finishRide);
   const [now, setNow] = useState(() => Date.now());
   const [stars, setStars] = useState(0);
@@ -117,17 +116,23 @@ export default function Trip() {
         done: tr('trip.doneSub', 'How was your ride with {{name}}?', { name: first }) }[stage];
   const steps = [tr('trip.s1', 'Ready'), tr('trip.s2', 'On the way'), tr('trip.s3', 'Here'), rent ? tr('trip.s4rent', 'Out') : tr('trip.s4', 'Riding')];
 
+  const finish = () => {
+    go.dismissTo('/(tabs)/(map)');
+    if (stars) showBanner({ icon: 'star.fill', tone: 'mint', title: tr('trip.ratedTitle', 'Thanks for rating your ride'), body: tr('trip.ratedBody', 'You gave {{name}} {{n}} of 5 stars.', { name: first, n: stars }) });
+  };
   const share = () => Share.share({ message: tr('trip.shareMsg', 'I’m in a Movo van with {{name}} ({{plate}}). Ride {{id}}.', { name: loc(DRIVER.name), plate: DRIVER.plate, id: ride.id }) }).catch(() => {});
 
   return (
     <Screen title={tr('trip.title', 'Your ride')} variant="hero" heroHeight={mapH}>
+      <HeroParallax height={mapH}>
       <RouteMap from={PICKUP} to={rent ? null : to} van={vanPos} height={mapH} topInset={insets.top + 44} bottomInset={60} focus={stage === 'coming' || stage === 'assigned' ? 'van' : 'route'}>
         <TopShade />
       </RouteMap>
+      </HeroParallax>
 
       <PageSheet over>
       <View style={{ marginHorizontal: layout.margin, gap: space.md }}>
-        <Animated.View key={stage + String(cancelled)} entering={t.reduceMotion ? undefined : FadeIn.duration(260)} style={{ gap: 4 }} accessibilityLiveRegion="polite">
+        <Animated.View key={stage + String(cancelled)} entering={t.reduceMotion ? undefined : FadeInDown.duration(280)} style={{ gap: 4 }} accessibilityLiveRegion="polite">
           <PageTitle>{headline}</PageTitle>
           <Text variant="subheadline" color="textSecondary">{subline}</Text>
         </Animated.View>
@@ -135,7 +140,11 @@ export default function Trip() {
           <View style={{ gap: 6 }}>
             <View style={{ flexDirection: 'row', gap: 5 }}>
               {steps.map((s, i) => (
-                <View key={s} style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: stage === 'done' || i < step ? (t.scheme === 'dark' ? brand.mint : brand.navy) : i === step ? t.colors.accent : t.colors.fill }} />
+                <View key={s} style={{ flex: 1, height: 6, borderRadius: 3, overflow: 'hidden', backgroundColor: t.colors.fill }}>
+                  {/* The step you are on fills as the van moves. */}
+                  <GrowBar delay={i * 90} value={stage === 'done' || i < step ? 1 : i > step ? 0 : stage === 'coming' ? 0.12 + shownComing * 0.88 : stage === 'onTrip' ? 0.12 + shownTrip * 0.88 : 1}
+                    style={{ height: 6, borderRadius: 3, backgroundColor: stage === 'done' || i < step ? (t.scheme === 'dark' ? brand.mint : brand.navy) : t.colors.accent }} />
+                </View>
               ))}
             </View>
             <View style={{ flexDirection: 'row' }}>
@@ -147,7 +156,7 @@ export default function Trip() {
         {stage === 'done' && !cancelled ? (
           <Animated.View entering={FadeInDown.springify().damping(20)} style={{ alignItems: 'center', gap: space.sm, paddingTop: space.xs }}>
             <StarRating value={stars} onChange={setStars} size={36} label={tr('trip.rate', 'Rate your ride')} />
-            <Button label={stars ? tr('trip.thanks', 'Send and finish') : tr('common.done', 'Done')} onPress={() => go.dismissTo('/(tabs)/(map)')} />
+            <Button label={stars ? tr('trip.thanks', 'Send and finish') : tr('common.done', 'Done')} onPress={finish} />
           </Animated.View>
         ) : null}
       </View>
@@ -181,7 +190,7 @@ export default function Trip() {
               <Action icon="phone.fill" label={tr('booking.callShort', 'Call')} onPress={() => call(DRIVER.phone)} />
               <Action icon="message.fill" label={tr('booking.message', 'Message')} onPress={() => openWhatsApp(`About my Movo ride ${ride.id}`)} />
               <Action icon="square.and.arrow.up.fill" label={tr('trip.share', 'Share trip')} onPress={share} />
-              {step < 3 ? <Action icon="xmark.circle.fill" danger label={tr('common.cancel', 'Cancel')} onPress={() => { haptic.warning(); cancelRide(ride.id); }} /> : null}
+              {step < 3 ? <Action icon="xmark.circle.fill" danger label={tr('common.cancel', 'Cancel')} onPress={() => go.push(`/sheets/confirm?kind=cancelRide&id=${ride.id}`)} /> : null}
             </View>
           ) : null}
         </>

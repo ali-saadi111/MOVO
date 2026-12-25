@@ -5,7 +5,7 @@ import { SAVED_ADDRESSES, useCheckoutDraft } from '@/features/shop/checkout';
 import { useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
 import { layout, space } from '@/theme';
-import { ChipWrap, ListRow, PaymentMethodPicker, Section, Sheet, Text, TextField, go } from '@/ui';
+import { ChipWrap, Collapse, ListRow, PaymentMethodPicker, Section, Sheet, Text, TextField, go } from '@/ui';
 
 type Kind = 'address' | 'phone' | 'note' | 'pay';
 
@@ -25,14 +25,14 @@ export default function CheckoutEdit() {
             {SAVED_ADDRESSES.map((a) => <ListRow key={a.id} icon="house" title={a.title} subtitle={a.sub} trailing={{ type: 'check', on: d.addr === a.id }} onPress={() => pick({ addr: a.id })} />)}
             <ListRow icon="plus" title={tr('checkout.addAddress', 'Add an address')} trailing={{ type: 'check', on: d.addr === 'new' }} onPress={() => pick({ addr: 'new' }, false)} />
           </Section>
-          {d.addr === 'new' ? (
+          <Collapse open={d.addr === 'new'}>
             <View style={{ marginHorizontal: layout.margin, gap: space.md }}>
               <Text variant="subheadline" weight="600">{tr('checkout.area', 'Area')}</Text>
               <ChipWrap options={['Hamra', 'Verdun', 'Achrafieh', 'Saida'].map((x) => ({ value: x, label: x }))} value={d.area} onChange={(v) => set({ area: v })} />
               <TextField label={tr('checkout.street', 'Street and building')} value={d.street} onChangeText={(v) => set({ street: v })} />
               <TextField label={tr('checkout.floor', 'Floor')} value={d.floor} onChangeText={(v) => set({ floor: v })} keyboardType="number-pad" />
             </View>
-          ) : null}
+          </Collapse>
         </>
       ) : kind === 'phone' ? (
         <View style={{ marginHorizontal: layout.margin }}>

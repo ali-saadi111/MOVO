@@ -18,7 +18,7 @@ export default function PlaceActions() {
       <Section>
         <ListRow icon="arrow.triangle.turn.up.right.diamond" title={tr('place.directions', 'Directions')} trailing={{ type: 'none' }} onPress={() => { go.back(); directions(p.lat, p.lng, p.name.en); }} />
         <ListRow icon="square.and.arrow.up" title={tr('common.share', 'Share')} trailing={{ type: 'none' }} onPress={() => { Share.share({ message: loc(p.name) }).catch(() => {}); }} />
-        <ListRow icon="trash" title={tr('common.remove', 'Remove')} destructive trailing={{ type: 'none' }} onPress={() => { go.back(); setTimeout(() => go.push(`/sheets/confirm?kind=removeSaved&id=${p.id}`), 60); }} />
+        <ListRow icon="trash" title={tr('common.remove', 'Remove')} destructive trailing={{ type: 'none' }} onPress={() => { go.back(() => go.push(`/sheets/confirm?kind=removeSaved&id=${p.id}`)); }} />
       </Section>
     </Sheet>
   );

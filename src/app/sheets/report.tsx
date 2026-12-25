@@ -2,6 +2,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { PhotoPicker } from '@/features/shell/PhotoPicker';
 import { FormSent } from '@/features/shell/FormSent';
 import { useT } from '@/i18n';
 import { EMPTY_DRAFT, useDrafts } from '@/stores/drafts';
@@ -14,6 +15,7 @@ export default function Report() {
   const key = `report:${place}`;
   const draft = useDrafts((s) => s.drafts[key] ?? EMPTY_DRAFT) as { what?: string; note?: string };
   const save = useDrafts((s) => s.save);
+  const [photos, setPhotos] = useState<string[]>([]);
   const [sent, setSent] = useState(false);
   const opts = [['entrance', tr('report.entrance', 'Entrance')], ['toilet', tr('report.toilet', 'Toilet')], ['closed', tr('report.closed', 'Closed or moved')], ['other', tr('report.other', 'Something else')]];
   if (sent) return <Sheet title={tr('report.title', 'Report a change')} detent={0.7}><FormSent title={tr('report.sent', 'Thanks for telling us')} body={tr('report.sentBody', 'The team will visit and let you know.')} done={tr('common.done', 'Done')} /></Sheet>;
@@ -24,7 +26,7 @@ export default function Report() {
       </Section>
       <View style={{ paddingHorizontal: layout.margin, gap: space.lg }}>
         <TextField label={tr('report.note', 'Add a note (optional)')} value={draft.note ?? ''} onChangeText={(v) => save(key, { ...draft, note: v })} multiline maxLength={500} />
-        <Button label={tr('report.photo', 'Add a photo')} variant="secondary" icon="camera" onPress={() => {}} />
+        <PhotoPicker label={tr('review.photos', 'Photos (up to 3)')} value={photos} onChange={setPhotos} />
       </View>
     </Sheet>
   );

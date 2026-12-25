@@ -23,6 +23,13 @@ import {
 } from '@/ui';
 import { useCaregiver } from '@/stores/caregiver';
 
+/** Where each area's name takes the map. */
+const AREAS = [
+  { key: 'area.hamra', en: 'Hamra', lat: 33.8968, lng: 35.4826 },
+  { key: 'area.raouche', en: 'Raouché', lat: 33.8905, lng: 35.4725 },
+  { key: 'area.downtown', en: 'Downtown Beirut', lat: 33.8965, lng: 35.505 },
+  { key: 'area.saida', en: 'Saida', lat: 33.564, lng: 35.373 },
+];
 const CATS: PlaceCategory[] = ['cafe','restaurant', 'pharmacy', 'clinic', 'bank', 'shop', 'supermarket'];
 
 export default function MapScreen() {
@@ -47,6 +54,10 @@ export default function MapScreen() {
   const [query, setQuery] = useState('');
   const [focus, setFocus] = useState<{ lat: number; lng: number; key: number } | null>(null);
   const [userShown, setUserShown] = useState(true);
+  // The list is sorted from here: you, until you search for an area.
+  const [origin, setOrigin] = useState<{ lat: number; lng: number }>(HERE);
+  const recentIds = useFilters((s) => s.recentPlaces);
+  const addRecent = useFilters((s) => s.addRecentPlace);
 
   const heights = useMemo(() => ({
     small: 90 + tabInset,
@@ -62,10 +73,10 @@ export default function MapScreen() {
       .filter((p) => filters.category === 'all' || p.category === filters.category)
       .filter((p) => !filters.ratings.length || filters.ratings.includes(p.rating.level))
       .filter((p) => filters.mustHave.every((m) => p.amenities[m]))
-      .map((p) => ({ p, d: distanceKm(HERE, p), fits: mob ? p.rating.fits[mob] : false }))
+      .map((p) => ({ p, d: distanceKm(origin, p), fits: mob ? p.rating.fits[mob] : false }))
       .sort((a, b) => (filters.fitsMe && a.fits !== b.fits ? (a.fits ? -1 : 1) : a.d - b.d))
       .map((x) => x.p);
-  }, [q.data, filters, mob]);
+  }, [q.data, filters, mob, origin]);
   const sel = places.find((p) => p.id === selected) ?? (q.data ?? []).find((p) => p.id === selected) ?? null;
 
   const select = (id: string | null) => {
@@ -83,7 +94,10 @@ export default function MapScreen() {
   const results = query.trim()
     ? (q.data ?? []).filter((p) => loc(p.name).toLowerCase().includes(query.toLowerCase()) || p.name.en.toLowerCase().includes(query.toLowerCase()))
     : [];
-  const areas = [tr('area.hamra', 'Hamra'), tr('area.raouche', 'Raouché'), tr('area.downtown', 'Downtown Beirut'), tr('area.saida', 'Saida')].filter((a) => !query || a.toLowerCase().includes(query.toLowerCase()));
+  const areas = AREAS.map((a) => ({ ...a, name: tr(a.key, a.en) })).filter((a) => !query || a.name.toLowerCase().includes(query.toLowerCase()));
+  const recents = recentIds.map((id) => (q.data ?? []).find((p) => p.id === id)).filter((p) => !!p);
+  const openResult = (id: string) => { addRecent(id); push(`/place/${id}`); };
+  const goToArea = (a: { lat: number; lng: number }) => { haptic.selection(); setOrigin({ lat: a.lat, lng: a.lng }); setFocus((f) => ({ lat: a.lat, lng: a.lng, key: (f?.key ?? 0) + 1 })); cancelSearch(); };
 
   const fcount = mapFilterCount(filters);
   const header = (
@@ -98,7 +112,7 @@ export default function MapScreen() {
           )}
         </Pressable>
         {searching ? (
-          <Pressable onPress={cancelSearch} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center' }}><Text variant="body" color="tint">{tr('common.cancel', 'Cancel')}</Text></Pressable>
+          <Animated.View entering={FadeIn.duration(180)}><Pressable onPress={cancelSearch} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center' }}><Text variant="body" color="tint">{tr('common.cancel', 'Cancel')}</Text></Pressable></Animated.View>
         ) : null}
       </View>}
       {!searching && detent !== 'small' && !sel ? (
@@ -125,21 +139,21 @@ export default function MapScreen() {
         {query ? (
           <>
             <Text variant="title3" weight="800" accessibilityRole="header" style={{ marginHorizontal: layout.margin }}>{tr('map.places', 'Places')}</Text>
-            {results.length ? results.slice(0, 8).map((p, i) => <PlaceRow key={p.id} place={p} index={i} onPress={() => push(`/place/${p.id}`)} />) : <Text variant="body" color="textSecondary" style={{ margin: layout.margin }}>{tr('map.noResults', 'No places match “{{q}}”.', { q: query })}</Text>}
+            {results.length ? results.slice(0, 8).map((p, i) => <PlaceRow key={p.id} place={p} index={i} onPress={() => openResult(p.id)} />) : <Text variant="body" color="textSecondary" style={{ margin: layout.margin }}>{tr('map.noResults', 'No places match “{{q}}”.', { q: query })}</Text>}
           </>
         ) : null}
         <Text variant="title3" weight="800" accessibilityRole="header" style={{ marginHorizontal: layout.margin, marginTop: space.md, marginBottom: space.xxs }}>{tr('map.areas', 'Areas')}</Text>
         {areas.map((a) => (
-          <Pressable key={a} feedback="highlight" onPress={cancelSearch} style={{ flexDirection: 'row', gap: space.sm, alignItems: 'center', minHeight: 48, paddingHorizontal: layout.margin }}>
-            <Icon name="building.2" size={18} color="textSecondary" /><Text variant="body">{a}</Text>
+          <Pressable key={a.key} feedback="highlight" onPress={() => goToArea(a)} accessibilityRole="button" style={{ flexDirection: 'row', gap: space.sm, alignItems: 'center', minHeight: 48, paddingHorizontal: layout.margin }}>
+            <Icon name="building.2" size={18} color="textSecondary" /><Text variant="body">{a.name}</Text>
           </Pressable>
         ))}
-        {!query ? (
+        {!query && recents.length ? (
           <>
             <Text variant="title3" weight="800" accessibilityRole="header" style={{ marginHorizontal: layout.margin, marginTop: space.md, marginBottom: space.xxs }}>{tr('map.recent', 'Recent')}</Text>
-            {['Café Rami', 'Hamra Central Pharmacy'].map((r) => (
-              <Pressable key={r} feedback="highlight" onPress={() => setQuery(r)} style={{ flexDirection: 'row', gap: space.sm, alignItems: 'center', minHeight: 48, paddingHorizontal: layout.margin }}>
-                <Icon name="clock" size={18} color="textSecondary" /><Text variant="body">{r}</Text>
+            {recents.map((r) => (
+              <Pressable key={r.id} feedback="highlight" onPress={() => openResult(r.id)} accessibilityRole="button" style={{ flexDirection: 'row', gap: space.sm, alignItems: 'center', minHeight: 48, paddingHorizontal: layout.margin }}>
+                <Icon name="clock" size={18} color="textSecondary" /><Text variant="body">{loc(r.name)}</Text>
               </Pressable>
             ))}
           </>
@@ -184,7 +198,7 @@ export default function MapScreen() {
         <ActingForBar onSwitchBack={() => switchTo(null)} />
         {/* Recentre on my location at the top left, notifications at the top right. */}
         <View pointerEvents="box-none" style={{ flexDirection: 'row', justifyContent: 'space-between', direction: 'ltr' }}>
-          <IconButton floating icon={userShown ? 'location.fill' : 'location'} label={tr('map.myLocation', 'Use my location')} onPress={() => { setUserShown(true); setFocus({ ...HERE, key: Date.now() }); }} />
+          <IconButton floating icon={userShown ? 'location.fill' : 'location'} label={tr('map.myLocation', 'Use my location')} onPress={() => { haptic.light(); setUserShown(true); setOrigin(HERE); setFocus({ ...HERE, key: Date.now() }); }} />
           <View style={{ flexDirection: 'row', gap: space.xs }}>
             {/* Mobility lives on the map: a ride is about getting somewhere. */}
             <Pressable feedback="scale" onPress={() => push('/mobility')} accessibilityRole="button" accessibilityLabel={tr('map.ride', 'Book an accessible ride')} hitSlop={4}>

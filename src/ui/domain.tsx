@@ -1,8 +1,8 @@
 import { Image } from 'expo-image';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { specialistPhoto } from '@/art/people';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
-import Animated, { FadeInDown, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import Animated, { FadeInDown, ZoomIn, useAnimatedStyle, useSharedValue, withDelay, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { sync, type MovoEvent, type Campaign, type Place, type Product, type RatingLevel, type Specialist } from '@/data';
 import { checklistIcon, checklistLabel, mobilityLabel, ratingLabel, placeTypeLabel, type MobilityKey } from '@/features/labels';
 import { useLang, useLocalized, useT } from '@/i18n';
@@ -24,6 +24,7 @@ import { ProgressBar } from './feedback';
 import { GlassSurface } from './GlassSurface';
 import { Icon } from './Icon';
 import { go, useFooterInset } from './nav';
+import { Pop, RollingText, useFillStyle } from './motion';
 import { Pressable } from './Pressable';
 import { ArrowDot } from './canvas';
 import { HeroArt } from '@/art/HeroArt';
@@ -151,13 +152,21 @@ export function RatingFace({ level, size = 26, lifted }: { level: RatingLevel; s
 }
 
 /** Three faces, so the rating reads by expression as well as colour: smiling, poker, sad. */
-export function MapPin({ level, selected }: { level: RatingLevel; selected?: boolean }) {
+export function MapPin({ level, selected, index = 0 }: { level: RatingLevel; selected?: boolean; /** Pins land one after another. */ index?: number }) {
   const t = useTheme();
-  const s = useSharedValue(selected ? PIN_SELECTED : 1);
+  const still = t.reduceMotion;
+  const s = useSharedValue(still ? (selected ? PIN_SELECTED : 1) : 0);
+  const tilt = useSharedValue(0);
+  const landed = useRef(false);
   useEffect(() => {
-    s.value = t.reduceMotion ? (selected ? PIN_SELECTED : 1) : withSpring(selected ? PIN_SELECTED : 1, springs.bouncy);
-  }, [selected, s, t.reduceMotion]);
-  const st = useAnimatedStyle(() => ({ transform: [{ scale: s.value }] }));
+    const to = selected ? PIN_SELECTED : 1;
+    if (still) { s.value = to; return; }
+    s.value = landed.current ? withSpring(to, springs.bouncy) : withDelay(Math.min(index, 14) * 28, withSpring(to, springs.bouncy));
+    landed.current = true;
+    // The chosen face nods.
+    if (selected) tilt.value = withSequence(withTiming(-12, { duration: 90 }), withTiming(10, { duration: 120 }), withTiming(-5, { duration: 100 }), withSpring(0, springs.bouncy));
+  }, [selected, index, s, tilt, still]);
+  const st = useAnimatedStyle(() => ({ transform: [{ scale: s.value }, { rotate: `${tilt.value}deg` }] }));
   return (
     <View style={{ width: 48, height: 64, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 10 }} pointerEvents="none">
       {/* Scales from its foot so the selected pin grows upward and stays on its spot. */}
@@ -171,11 +180,11 @@ export function MapPin({ level, selected }: { level: RatingLevel; selected?: boo
 export function ClusterPin({ count }: { count: number }) {
   const t = useTheme();
   return (
-    <View pointerEvents="none" style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
+    <Animated.View entering={ZoomIn.springify().damping(14).stiffness(220)} pointerEvents="none" style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
       <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: t.scheme === 'dark' ? t.colors.bgElevated2 : pinColors.cluster, borderWidth: 2, borderColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>
         <Text variant="footnote" weight="700" tabular style={{ color: '#fff' }} maxFontSizeMultiplier={1.2}>{count}</Text>
       </View>
-    </View>
+    </Animated.View>
   );
 }
 
@@ -272,6 +281,7 @@ export function QuickAdd({ product }: { product: Product }) {
     const id = setTimeout(() => setDone(false), 1400);
     return () => clearTimeout(id);
   }, [done]);
+  const fill = useFillStyle(done, '#013447', t.colors.accent);
   const onPress = () => {
     if (!user) { go.push(`/auth/gate?action=cart&resume=${encodeURIComponent(`/product/${product.id}`)}`); return; }
     haptic.light();
@@ -281,8 +291,12 @@ export function QuickAdd({ product }: { product: Product }) {
   };
   return (
     <Pressable onPress={onPress} hitSlop={6} feedback="scale" accessibilityRole="button" accessibilityLabel={tr('product.quickAdd', 'Add {{name}} to cart', { name: loc(product.name) })}
-      style={{ position: 'absolute', bottom: 8, end: 8, width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: done ? t.colors.accent : '#013447' }}>
-      <Icon name={done ? 'checkmark' : 'plus'} size={16} weight="bold" color={{ raw: done ? '#013447' : '#FFFFFF' }} />
+      style={{ position: 'absolute', bottom: 8, end: 8 }}>
+      <Pop trigger={done} scale={1.22}>
+        <Animated.View style={[{ width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' }, fill]}>
+          <Icon name={done ? 'checkmark' : 'plus'} size={16} weight="bold" color={{ raw: done ? '#013447' : '#FFFFFF' }} />
+        </Animated.View>
+      </Pop>
     </Pressable>
   );
 }
@@ -535,7 +549,7 @@ export function SummaryRow({ label, value, strong }: { label: string; value: str
   return (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 6, gap: space.md }}>
       <Text variant={strong ? 'headline' : 'body'} color={strong ? 'textPrimary' : 'textSecondary'}>{label}</Text>
-      <Text variant={strong ? 'headline' : 'body'} tabular style={{ flexShrink: 1, textAlign: 'right' }}>{value}</Text>
+      <RollingText value={Number(value.replace(/[^\d.]/g, '')) || 0} text={value} variant={strong ? 'headline' : 'body'} style={{ textAlign: 'right' }} boxStyle={{ flexShrink: 1 }} />
     </View>
   );
 }

@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance, type StyleProp, type ViewStyle } from 'react-native';
-import Animated, { FadeInDown } from 'react-native-reanimated';
+import Animated, { Easing, FadeInDown, ZoomIn, useAnimatedProps, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
+
+import Svg, { Circle } from 'react-native-svg';
 
 import { eventArt } from '@/art/colorPass';
 import { MovoObject } from '@/art/objects';
@@ -11,10 +13,11 @@ import { formatMoney } from '@/lib/money';
 import { ltr } from '@/lib/rtl';
 import { paymentLabel } from '@/features/labels';
 import { continuous, layout, radii, space, useTheme } from '@/theme';
-import { ArtImage, Icon, PaymentMethodPicker, ProgressBar, Pressable, RatingBadge, Text, type PayMethod } from '@/ui';
+import { ArtImage, Breathe, Collapse, CountUp, Icon, PaymentMethodPicker, ProgressBar, Pressable, RatingBadge, StretchDot, Text, useFillStyle, type PayMethod } from '@/ui';
 import { PayLogo } from '@/ui/flows';
 
 const DAY = 86_400_000;
+const ACircle = Animated.createAnimatedComponent(Circle);
 
 /** Rolling groups: the next 7 days, the 7 after, then everything later. */
 export function groupByWeek(events: MovoEvent[]) {
@@ -34,7 +37,7 @@ export const isThisWeek = (e: MovoEvent) => new Date(e.startsAt).getTime() - Dat
  * One activity as a row, in the same shape as a campaign row: square picture with the
  * date on it, title, time · area · price with the access tick, a spots bar, and Join.
  */
-export function EventRow({ ev, onPress, onJoin, joined, first, index = 0 }: { ev: MovoEvent; onPress: () => void; onJoin?: () => void; joined?: boolean; first?: boolean; index?: number }) {
+export function EventRow({ ev, onPress, onJoin, joined, waiting, first, index = 0 }: { ev: MovoEvent; onPress: () => void; onJoin?: () => void; joined?: boolean; /** On the waiting list for it. */ waiting?: boolean; first?: boolean; index?: number }) {
   const t = useTheme();
   const tr = useT();
   const lang = useLang();
@@ -78,10 +81,10 @@ export function EventRow({ ev, onPress, onJoin, joined, first, index = 0 }: { ev
           </View>
         </Pressable>
         <View pointerEvents="box-none" style={{ position: 'absolute', bottom: space.sm + 2, end: layout.margin }}>
-          {joined ? (
-            <View style={{ height: 38, borderRadius: 19, paddingHorizontal: 14, backgroundColor: t.colors.bgSelected, justifyContent: 'center' }}>
-              <Text variant="subheadline" weight="700" color="accentText">{tr('comm.goingShort', 'Going')}</Text>
-            </View>
+          {joined || waiting ? (
+            <Animated.View entering={ZoomIn.springify().damping(14).stiffness(200)} style={{ height: 38, borderRadius: 19, paddingHorizontal: 14, backgroundColor: t.colors.bgSelected, justifyContent: 'center' }}>
+              <Text variant="subheadline" weight="700" color="accentText">{joined ? tr('comm.goingShort', 'Going') : tr('comm.waiting', 'On the list')}</Text>
+            </Animated.View>
           ) : onJoin ? (
             <Pressable onPress={onJoin} feedback="scale" hitSlop={6} accessibilityRole="button" accessibilityLabel={full ? tr('event.joinWait', 'Join the waiting list') : tr('comm.joinTo', 'Join {{e}}', { e: loc(ev.title) })}
               style={{ height: 38, borderRadius: 19, paddingHorizontal: full ? 14 : 22, backgroundColor: full ? t.colors.fill : t.colors.buttonPrimaryBg, justifyContent: 'center' }}>
@@ -162,7 +165,7 @@ export function BannerCarousel({ slides }: { slides: BannerSlide[] }) {
       </ScrollView>
       {slides.length > 1 ? (
         <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 5, marginTop: space.sm }}>
-          {slides.map((s, n) => <View key={s.key} style={{ width: n === i ? 16 : 6, height: 6, borderRadius: 3, backgroundColor: n === i ? t.colors.textPrimary : t.colors.fillStrong }} />)}
+          {slides.map((s, n) => <StretchDot key={s.key} on={n === i} wide={16} color={t.colors.textPrimary} off={t.colors.fillStrong} />)}
         </View>
       ) : null}
     </View>
@@ -172,9 +175,10 @@ export function BannerCarousel({ slides }: { slides: BannerSlide[] }) {
 /** Plain text pill (no icon or dot). */
 export function FilterPill({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
   const t = useTheme();
+  const fill = useFillStyle(selected, t.colors.fill, t.colors.buttonPrimaryBg);
   return (
     <Pressable onPress={onPress} feedback="scale" accessibilityRole="tab" accessibilityState={{ selected }} accessibilityLabel={label}
-      style={{ height: 42, borderRadius: 21, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 17, backgroundColor: selected ? t.colors.buttonPrimaryBg : t.colors.fill }}>
+      style={[{ height: 42, borderRadius: 21, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 17 }, fill]}>
       <Text variant="subheadline" weight="600" style={{ color: selected ? t.colors.buttonPrimaryFg : t.colors.textPrimary }}>{label}</Text>
     </Pressable>
   );
@@ -192,12 +196,12 @@ export function RaisedStrip({ cents, donors }: { cents: number; donors: number }
   return (
     <View style={{ marginHorizontal: layout.margin, borderRadius: 18, ...continuous, backgroundColor: t.colors.blockMint, flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: 14, paddingVertical: 12 }}>
       <View style={{ flex: 1, gap: 2 }}>
-        <Text tabular style={{ color: t.colors.blockMintInk, fontSize: 26, lineHeight: 30, fontWeight: '800' }}>{ltr(formatMoney(cents))}</Text>
+        <CountUp to={cents} format={(n) => ltr(formatMoney(Math.round(n / 100) * 100))} style={{ color: t.colors.blockMintInk, fontSize: 26, lineHeight: 30, fontWeight: '800' }} />
         <Text variant="caption1" style={{ color: t.colors.blockMintInk, opacity: 0.85 }}>{tr('comm.raisedLine', 'raised by {{n}} donors · every dollar goes to Arc en Ciel, Movo keeps nothing', { n: donors.toLocaleString('en-US') })}</Text>
       </View>
-      <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: '#013447', alignItems: 'center', justifyContent: 'center' }}>
+      <Breathe style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: '#013447', alignItems: 'center', justifyContent: 'center' }}>
         <Icon name="heart.fill" size={22} color={{ raw: t.colors.accent }} />
-      </View>
+      </Breathe>
     </View>
   );
 }
@@ -260,45 +264,48 @@ export function FactTiles({ items }: { items: { value: string; label: string; ba
   );
 }
 
-/** Percentage ring beside a big amount. */
+/** Percentage ring beside a big amount. It draws round to the number as the number counts up. */
 export function PercentRing({ pct, size = 56 }: { pct: number; size?: number }) {
   const t = useTheme();
   const n = Math.max(0, Math.min(100, pct));
-  // Two half-discs rotated: no SVG needed and it mirrors fine in RTL.
-  const half = size / 2;
-  const deg = (n / 100) * 360;
+  const w = 6;
+  const r = (size - w) / 2;
+  const len = 2 * Math.PI * r;
+  const p = useSharedValue(t.reduceMotion ? n / 100 : 0);
+  useEffect(() => { p.value = t.reduceMotion ? n / 100 : withDelay(150, withTiming(n / 100, { duration: 900, easing: Easing.out(Easing.cubic) })); }, [n, p, t.reduceMotion]);
+  const props = useAnimatedProps(() => ({ strokeDashoffset: len * (1 - p.value) }));
   return (
-    <View accessible accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: n }} style={{ width: size, height: size, borderRadius: half, backgroundColor: t.colors.fillStrong, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
-      <View style={{ position: 'absolute', top: 0, left: half, width: half, height: size, overflow: 'hidden' }}>
-        <View style={{ width: size, height: size, marginLeft: -half, borderRadius: half, backgroundColor: deg > 0 ? t.colors.accent : 'transparent', transform: [{ rotate: `${Math.min(deg, 180) - 180}deg` }] }} />
-      </View>
-      {deg > 180 ? (
-        <View style={{ position: 'absolute', top: 0, left: 0, width: half, height: size, overflow: 'hidden' }}>
-          <View style={{ width: size, height: size, borderRadius: half, backgroundColor: t.colors.accent, transform: [{ rotate: `${deg - 360}deg` }] }} />
-        </View>
-      ) : null}
-      <View style={{ width: size - 12, height: size - 12, borderRadius: (size - 12) / 2, backgroundColor: t.colors.bgPrimary, alignItems: 'center', justifyContent: 'center' }}>
-        <Text variant="footnote" weight="800" tabular>{n}%</Text>
-      </View>
+    <View accessible accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: n }} style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+      <Svg width={size} height={size} style={{ position: 'absolute', transform: [{ rotate: '-90deg' }, { scaleY: t.rtl ? -1 : 1 }] }}>
+        <Circle cx={size / 2} cy={size / 2} r={r} stroke={t.colors.fillStrong} strokeWidth={w} fill="none" />
+        <ACircle cx={size / 2} cy={size / 2} r={r} stroke={t.colors.accent} strokeWidth={w} strokeLinecap="round" fill="none" strokeDasharray={[len, len]} animatedProps={props} />
+      </Svg>
+      <CountUp variant="footnote" weight="800" to={n} format={(x) => `${x}%`} />
     </View>
   );
 }
 
-/** Payment as one row ("Whish · Change"); tapping it opens the full list in place. */
+/** Payment as one row ("Whish · Change"); tapping it opens the full list underneath, and picking one closes it. */
 export function PayChoice({ value, onChange }: { value: PayMethod; onChange: (m: PayMethod) => void }) {
   const tr = useT();
   const [open, setOpen] = useState(false);
-  if (open) return <PaymentMethodPicker value={value} onChange={(m) => { onChange(m); setOpen(false); }} allowCash={false} />;
   const sub = { whish: tr('pay.whishSub', 'Finish in the Whish app'), omt: tr('pay.omtSub', 'Pay at any OMT branch with a code'), card: tr('pay.cardSub', 'Visa or Mastercard'), cash: '' }[value];
   return (
-    <Pressable onPress={() => setOpen(true)} feedback="highlight" accessibilityRole="button" accessibilityLabel={tr('pay.changeA11y', 'Pay with {{m}}. Change', { m: paymentLabel(tr, value) })}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 68, paddingHorizontal: layout.margin }}>
-      <PayLogo method={value} size={layout.tileIcon} />
-      <View style={{ flex: 1 }}>
-        <Text variant="callout" weight="600">{paymentLabel(tr, value)}</Text>
-        <Text variant="footnote" color="textSecondary">{sub}</Text>
-      </View>
-      <Text variant="subheadline" weight="600" color="accentText">{tr('common.change', 'Change')}</Text>
-    </Pressable>
+    <View>
+      <Collapse open={!open}>
+        <Pressable onPress={() => setOpen(true)} feedback="highlight" accessibilityRole="button" accessibilityLabel={tr('pay.changeA11y', 'Pay with {{m}}. Change', { m: paymentLabel(tr, value) })}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 68, paddingHorizontal: layout.margin }}>
+          <PayLogo method={value} size={layout.tileIcon} />
+          <View style={{ flex: 1 }}>
+            <Text variant="callout" weight="600">{paymentLabel(tr, value)}</Text>
+            <Text variant="footnote" color="textSecondary">{sub}</Text>
+          </View>
+          <Text variant="subheadline" weight="600" color="accentText">{tr('common.change', 'Change')}</Text>
+        </Pressable>
+      </Collapse>
+      <Collapse open={open}>
+        <PaymentMethodPicker value={value} onChange={(m) => { onChange(m); setTimeout(() => setOpen(false), 220); }} allowCash={false} />
+      </Collapse>
+    </View>
   );
 }

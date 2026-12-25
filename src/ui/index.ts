@@ -26,3 +26,4 @@ export * from './brandBanner';
 export * from './promo';
 export * from './size';
 export * from './SwipeRow';
+export * from './motion';

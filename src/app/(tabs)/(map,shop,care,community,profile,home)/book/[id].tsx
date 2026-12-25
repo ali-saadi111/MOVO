@@ -1,50 +1,45 @@
 import { useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { View } from 'react-native';
-import Animated, { FadeIn } from 'react-native-reanimated';
 
 import { specialistPhoto } from '@/art/people';
 import { sync } from '@/data';
 import { useSlots, useSpecialist } from '@/data/queries';
-import { careAddress, dayOf, serviceFor, useCareDraft, whereFor, type Where } from '@/features/care/booking';
+import { careAddress, dayOf, serviceFor, useSeededCareDraft, whereFor, type Where } from '@/features/care/booking';
 import { paymentLabel } from '@/features/labels';
 import { useLang, useLocalized, useT } from '@/i18n';
 import { fmtDay, fmtTime } from '@/lib/dates';
 import { haptic } from '@/lib/haptics';
 import { formatMoney } from '@/lib/money';
 import { ltr } from '@/lib/rtl';
+import { useActivity } from '@/stores/activity';
 import { useDev } from '@/stores/dev';
 import { continuous, layout, radii, space, useTheme } from '@/theme';
-import { Avatar, Button, DayStrip, Icon, ListRow, PayLogo, Pressable, Screen, Section, Skeleton, StickyCTA, STICKY_CTA_SPACE, Text, TimeSlotGrid, go } from '@/ui';
+import { Avatar, Button, DayStrip, Icon, ListRow, PayLogo, Pressable, RollingText, Screen, Section, Shake, Skeleton, StickyCTA, STICKY_CTA_SPACE, Text, TimeSlotGrid, go, showBanner } from '@/ui';
 
 /** One screen: day, time, then where and how to pay as tap-to-change rows. The bar sums it up above Book. */
 export default function BookTime() {
-  const p = useLocalSearchParams<{ id: string; where?: Where; at?: string; service?: string }>();
+  const p = useLocalSearchParams<{ id: string; where?: Where; at?: string; service?: string; move?: string }>();
   const id = p.id;
   const t = useTheme();
   const tr = useT();
   const lang = useLang();
   const loc = useLocalized();
   const s = useSpecialist(id).data;
-  const [d, setDraft] = useCareDraft();
+  const [d] = useSeededCareDraft({ service: p.service, where: p.where });
+  // Rescheduling: pick a new time for a booking that exists, with nothing new to pay.
+  const moving = useActivity((x) => (p.move ? x.bookings.find((b) => b.id === p.move) : undefined));
+  const moveBooking = useActivity((x) => x.moveBooking);
   const tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate() + 1); tomorrow.setHours(0, 0, 0, 0);
   const [day, setDay] = useState(p.at ? dayOf(p.at) : tomorrow.toISOString());
   const [slot, setSlot] = useState<string | null>(p.at ?? null);
   const [justTaken, setJustTaken] = useState(false);
   const slots = useSlots(id, day);
   const slotTaken = useDev((x) => x.slotTaken);
-  // A link can carry the service and where; remember them so the sheets and the profile agree.
-  useEffect(() => {
-    const patch: Partial<typeof d> = {};
-    if (p.service) patch.service = p.service;
-    if (p.where) patch.where = p.where;
-    if (Object.keys(patch).length) setDraft(patch);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [p.service, p.where]);
   if (!s) return <Screen title={tr('book.title', 'Choose a time')}><View style={{ padding: layout.margin, gap: space.md }}><Skeleton height={64} radius={16} /><Skeleton height={84} radius={30} /></View></Screen>;
 
-  const svc = serviceFor(s, p.service ?? d.service);
-  const where = whereFor(s, p.where ?? d.where);
+  const svc = serviceFor(s, d.service);
+  const where = whereFor(s, d.where);
   const clinic = s.clinic ? sync.place(s.clinic.placeId) : null;
   const addr = careAddress(d.addr);
   const price = ltr(formatMoney(svc.priceCents));
@@ -58,9 +53,15 @@ export default function BookTime() {
   const confirm = () => {
     if (!slot) return;
     if (slotTaken && !justTaken) { haptic.error(); setJustTaken(true); setSlot(null); return; }
+    if (moving) {
+      haptic.success();
+      moveBooking(moving.id, { startsAt: slot, where, serviceId: svc.id });
+      go.back(() => showBanner({ icon: 'calendar', tone: 'mint', title: tr('book.moved', 'Booking moved'), body: tr('book.movedBody', 'See you on {{when}}.', { when: `${fmtDay(slot, lang)}, ${fmtTime(slot, lang)}` }) }));
+      return;
+    }
     go.push(`/covers/payment?flow=booking&method=${d.pay}&total=${svc.priceCents}&specialist=${id}&service=${svc.id}&at=${encodeURIComponent(slot)}&where=${where}`);
   };
-  const label = d.pay === 'cash' ? tr('book.ctaShort', 'Book') : tr('checkout.payWith', 'Pay {{total}} with {{m}}', { total: price, m: paymentLabel(tr, d.pay) });
+  const label = moving ? tr('book.moveCta', 'Move booking') : d.pay === 'cash' ? tr('book.ctaShort', 'Book') : tr('checkout.payWith', 'Pay {{total}} with {{m}}', { total: price, m: paymentLabel(tr, d.pay) });
   const group = (title: string, items: typeof list, first: boolean) => (items.length ? (
     <View style={{ gap: 6, marginTop: first ? 0 : space.md }}>
       <Text variant="headline" weight="800" style={{ marginHorizontal: layout.margin, marginBottom: 2 }}>{title}</Text>
@@ -69,15 +70,13 @@ export default function BookTime() {
   ) : null);
 
   return (
-    <Screen title={tr('book.title', 'Choose a time')} variant="detail" contentBottom={STICKY_CTA_SPACE + 24}
+    <Screen title={moving ? tr('book.moveTitle', 'Choose a new time') : tr('book.title', 'Choose a time')} variant="detail" contentBottom={STICKY_CTA_SPACE + 24}
       footer={
         <StickyCTA note={
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', paddingHorizontal: 4 }}>
-            <Text variant="subheadline" weight={slot ? '600' : '400'} color={slot ? 'textPrimary' : 'textSecondary'} tabular numberOfLines={1} style={{ flex: 1 }}>
-              {slot ? `${fmtDay(slot, lang)}, ${fmtTime(slot, lang)}` : tr('care.chooseTime', 'Choose a time')}
-              <Text variant="subheadline" color="textSecondary">{`, ${tr('care.minutes', '{{n}} min', { n: svc.minutes })}`}</Text>
-            </Text>
-            <Text variant="headline" tabular>{price}</Text>
+            <RollingText value={slot ? new Date(slot).getTime() : 0} text={`${slot ? `${fmtDay(slot, lang)}, ${fmtTime(slot, lang)}` : tr('care.chooseTime', 'Choose a time')}, ${tr('care.minutes', '{{n}} min', { n: svc.minutes })}`}
+              variant="subheadline" weight={slot ? '600' : '400'} color={slot ? 'textPrimary' : 'textSecondary'} numberOfLines={1} boxStyle={{ flex: 1 }} />
+            <RollingText value={svc.priceCents} text={price} variant="headline" />
           </View>
         }>
           <Button label={label} disabledReason={slot ? null : tr('care.chooseTime', 'Choose a time')} onPress={confirm} />
@@ -96,10 +95,10 @@ export default function BookTime() {
         </Pressable>
       )}>
       {justTaken ? (
-        <Animated.View entering={FadeIn.duration(200)} style={{ marginHorizontal: layout.margin, marginBottom: space.md, flexDirection: 'row', gap: space.sm, padding: space.md, borderRadius: radii.card, backgroundColor: t.scheme === 'dark' ? 'rgba(248,113,113,0.14)' : 'rgba(197,48,48,0.07)' }}>
+        <Shake trigger={justTaken} style={{ marginHorizontal: layout.margin, marginBottom: space.md, flexDirection: 'row', gap: space.sm, padding: space.md, borderRadius: radii.card, backgroundColor: t.scheme === 'dark' ? 'rgba(248,113,113,0.14)' : 'rgba(197,48,48,0.07)' }}>
           <Icon name="exclamationmark.triangle" size={18} color="danger" />
           <Text variant="subheadline" style={{ flex: 1 }}>{tr('book.taken', 'That time was just taken. Choose another one.')}</Text>
-        </Animated.View>
+        </Shake>
       ) : null}
 
       <View>
@@ -120,7 +119,7 @@ export default function BookTime() {
         {where === 'home'
           ? <ListRow icon="house.fill" title={tr('care.atHome', 'At your home')} subtitle={addr.sub} subtitleLines={1} onPress={() => edit('where')} />
           : <ListRow icon="building.2" title={clinic ? loc(clinic.name) : tr('care.atClinic', 'At the clinic')} subtitle={clinic ? `${tr('care.atClinic', 'At the clinic')} · ${loc(clinic.street)}` : undefined} subtitleLines={1} onPress={() => edit('where')} />}
-        <ListRow leading={<PayLogo method={d.pay} size={layout.tileIcon} />} title={d.pay === 'cash' ? tr('pay.cash', 'Cash') : paymentLabel(tr, d.pay)} subtitle={paySub} onPress={() => edit('pay')} />
+        {moving ? null : <ListRow leading={<PayLogo method={d.pay} size={layout.tileIcon} />} title={d.pay === 'cash' ? tr('pay.cash', 'Cash') : paymentLabel(tr, d.pay)} subtitle={paySub} onPress={() => edit('pay')} />}
       </Section>
     </Screen>
   );

@@ -5,16 +5,16 @@ import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { DRIVER, PICKUP, RENT_OPTIONS, VAN_PHOTOS, fareCents, routeKm, routeMinutes, spotById, suggestions } from '@/features/mobility/data';
-import { FeaturePhoto, RouteCard, SpotRow } from '@/features/mobility/components';
+import { FeaturePhoto, HoursTile, RouteCard, SpotRow } from '@/features/mobility/components';
 import { useLang, useLocalized, useT } from '@/i18n';
 import { fmtDayTime } from '@/lib/dates';
 import { haptic } from '@/lib/haptics';
 import { formatMoney } from '@/lib/money';
 import { ltr } from '@/lib/rtl';
 import { useRides } from '@/stores/rides';
-import { brand, continuous, layout, radii, space, useTheme } from '@/theme';
+import { continuous, layout, radii, space, useTheme } from '@/theme';
 import { bodyFont } from '@/theme/fonts';
-import { ArrowDot, Button, Icon, PageSheet, PageTitle, PillToggle, Pressable, Screen, SectionHeader, Text, TopShade, useTabNav } from '@/ui';
+import { ArrowDot, Breathe, Button, HeroParallax, Icon, PageSheet, PageTitle, PillToggle, Pressable, Screen, SectionHeader, Text, TopShade, useTabNav } from '@/ui';
 
 /**
  * Mobility: book a wheelchair-accessible Movo van now or later, or rent one with a driver
@@ -39,10 +39,12 @@ export default function MobilityHome() {
   return (
     <Screen title={tr('mobility.title', 'Mobility')} variant="hero" heroHeight={heroH}>
       {/* The van itself, rear lift down: the clearest way to say what this is. */}
+      <HeroParallax height={heroH}>
       <View style={{ height: heroH }}>
         <Image source={VAN_PHOTOS.front} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' } as never} contentFit="cover" contentPosition="center" accessibilityLabel={tr('mobility.photoAlt', 'A navy Movo van with its rear wheelchair lift lowered')} />
         <TopShade />
       </View>
+      </HeroParallax>
 
       <PageSheet over>
       <View style={{ paddingHorizontal: layout.margin, gap: 2 }}>
@@ -58,7 +60,7 @@ export default function MobilityHome() {
         <Animated.View entering={FadeIn.duration(220)}>
           <Pressable onPress={() => push(`/mobility/trip/${live.id}`)} accessibilityRole="button"
             style={{ marginHorizontal: layout.margin, marginTop: space.md, flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.sm, paddingEnd: space.md, borderRadius: radii.card, ...continuous, backgroundColor: t.tints.sky.bg }}>
-            <Image source={VAN_PHOTOS.ramp} style={{ width: 64, height: 64, borderRadius: 18 }} contentFit="cover" />
+            <Breathe active={live.status === 'active'}><Image source={VAN_PHOTOS.ramp} style={{ width: 64, height: 64, borderRadius: 18 }} contentFit="cover" /></Breathe>
             <View style={{ flex: 1, gap: 2 }}>
               <Text variant="caption1" weight="700" style={{ color: t.tints.sky.ink }}>{live.status === 'active' ? tr('mobility.liveNow', 'Your ride') : tr('mobility.nextRide', 'Booked')}</Text>
               <Text variant="headline" weight="800" numberOfLines={1}>
@@ -95,16 +97,10 @@ export default function MobilityHome() {
           <View style={{ paddingHorizontal: layout.margin, gap: space.xs }}>
             <Text variant="headline" weight="800">{tr('mobility.howLong', 'How long do you need it?')}</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs }}>
-              {RENT_OPTIONS.map((h) => {
-                const on = hours === h;
-                return (
-                  <Pressable key={h} feedback="scale" onPress={() => { haptic.selection(); setHours(h); }} accessibilityRole="radio" accessibilityState={{ selected: on }}
-                    style={{ width: '48%', flexGrow: 1, height: 84, borderRadius: radii.cell, ...continuous, padding: space.sm, justifyContent: 'space-between', borderWidth: 2, borderColor: on ? (t.scheme === 'dark' ? brand.mint : brand.navy) : 'transparent', backgroundColor: on ? t.colors.bgElevated : t.colors.fill }}>
-                    <Text variant="title3" weight="800">{h >= 24 ? tr('mobility.fullDay', 'Full day') : tr('mobility.hours', '{{n}} hours', { n: h })}</Text>
-                    <Text variant="subheadline" color="textSecondary" tabular>{ltr(formatMoney(fareCents('rent', 'van', { hours: h })))}</Text>
-                  </Pressable>
-                );
-              })}
+              {RENT_OPTIONS.map((h) => (
+                <HoursTile key={h} on={hours === h} onPress={() => { haptic.selection(); setHours(h); }}
+                  title={h >= 24 ? tr('mobility.fullDay', 'Full day') : tr('mobility.hours', '{{n}} hours', { n: h })} price={ltr(formatMoney(fareCents('rent', 'van', { hours: h })))} />
+              ))}
             </View>
             <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', marginTop: 4 }}>
               <Icon name="checkmark.shield.fill" size={15} color="accentText" />

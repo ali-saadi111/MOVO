@@ -12,7 +12,7 @@ import { fmtDay, fmtTime, fmtWeekday, useNow } from '@/lib/dates';
 import { formatMoney } from '@/lib/money';
 import { ltr } from '@/lib/rtl';
 import { continuous, layout, radii, space, useTheme } from '@/theme';
-import { Avatar, Icon, Pressable, Skeleton, Tag, Text, useTabNav } from '@/ui';
+import { Avatar, GrowBar, Icon, Pressable, Skeleton, Tag, Text, useTabNav } from '@/ui';
 
 import { PLAN, sameDay, serviceFor, useNextFree, type Where } from './booking';
 
@@ -26,13 +26,15 @@ export function useOpenBooking() {
   };
 }
 
-/** Thin segmented bar: one segment per session in the plan. */
+/** Thin segmented bar: one segment per session in the plan. The done ones fill one after another. */
 export function PlanBars({ done, total, onDark, on, off, height = 5 }: { done: number; total: number; onDark?: boolean; on?: string; off?: string; height?: number }) {
   const t = useTheme();
   return (
     <View style={{ flex: 1, flexDirection: 'row', gap: 4 }}>
       {Array.from({ length: total }, (_, i) => (
-        <View key={i} style={{ flex: 1, height, borderRadius: height / 2, backgroundColor: i < done ? (on ?? t.colors.accent) : (off ?? (onDark ? 'rgba(255,255,255,0.22)' : t.colors.fill)) }} />
+        <View key={i} style={{ flex: 1, height, borderRadius: height / 2, overflow: 'hidden', backgroundColor: off ?? (onDark ? 'rgba(255,255,255,0.22)' : t.colors.fillStrong) }}>
+          {i < done ? <GrowBar value={1} delay={250 + i * 90} style={{ height, borderRadius: height / 2, backgroundColor: on ?? t.colors.accent }} /> : null}
+        </View>
       ))}
     </View>
   );

@@ -6,7 +6,7 @@ import { specialistPhoto } from '@/art/people';
 import { sync } from '@/data';
 import { specialistExtras } from '@/data/fixtures/specialistExtras';
 import { useSpecialist } from '@/data/queries';
-import { serviceFor, useCareDraft, useNextFree, whereFor, type Where } from '@/features/care/booking';
+import { serviceFor, useNextFree, useSeededCareDraft, whereFor, type Where } from '@/features/care/booking';
 import { useOpenBooking } from '@/features/care/components';
 import { useLang, useLocalized, useT } from '@/i18n';
 import { fmtTime, fmtWeekday } from '@/lib/dates';
@@ -14,7 +14,7 @@ import { haptic } from '@/lib/haptics';
 import { formatMoney } from '@/lib/money';
 import { ltr } from '@/lib/rtl';
 import { continuous, layout, radii, space, useTheme } from '@/theme';
-import { Avatar, Button, ErrorState, Icon, ListRow, Pressable, Screen, Section, SectionHeader, Skeleton, StickyCTA, STICKY_CTA_SPACE, Text, go } from '@/ui';
+import { Avatar, Button, ErrorState, Icon, ListRow, Pressable, RadioDot, RollingText, Screen, Section, SectionHeader, Skeleton, StickyCTA, STICKY_CTA_SPACE, Text, go } from '@/ui';
 
 /** Specialist profile on about one screen: who, which service, when they're free. Longer details open in sheets. */
 export default function SpecialistProfile() {
@@ -24,7 +24,7 @@ export default function SpecialistProfile() {
   const lang = useLang();
   const loc = useLocalized();
   const q = useSpecialist(id);
-  const [draft, setDraft] = useCareDraft();
+  const [draft, setDraft] = useSeededCareDraft({ where: whereParam });
   const free = useNextFree(id, 6).data;
   const book = useOpenBooking();
   const s = q.data;
@@ -35,7 +35,7 @@ export default function SpecialistProfile() {
   const name = lang === 'ar' ? s.nameAr : s.name;
   const first = name.replace(/^(Dr\.|د\.)\s*/, '').split(' ')[0];
   const svc = serviceFor(s, draft.service);
-  const where = whereFor(s, whereParam ?? draft.where);
+  const where = whereFor(s, draft.where);
   const open = (kind: string) => go.push(`/sheets/specialist-info?id=${s.id}&kind=${kind}`);
   const pickService = (sid: string) => { haptic.selection(); setDraft({ service: sid }); };
   const placeLine = [s.homeVisit ? tr('care.visits', 'Home visits') : null, clinic ? loc(clinic.name) : null].filter(Boolean).join(', ');
@@ -47,7 +47,7 @@ export default function SpecialistProfile() {
         <StickyCTA>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
             <View>
-              <Text variant="title3" weight="800" tabular>{ltr(formatMoney(svc.priceCents))}</Text>
+              <RollingText value={svc.priceCents} text={ltr(formatMoney(svc.priceCents))} variant="title3" weight="800" />
               <Text variant="caption1" color="textSecondary">{tr('care.minutes', '{{n}} min', { n: svc.minutes })}</Text>
             </View>
             <View style={{ flex: 1 }}><Button label={tr('care.chooseTime', 'Choose a time')} onPress={() => book(s.id, { service: svc.id, where })} /></View>
@@ -103,7 +103,7 @@ export default function SpecialistProfile() {
           return (
             <ListRow key={sv.id} title={loc(sv.name)} subtitle={tr('care.minutes', '{{n}} min', { n: sv.minutes })} onPress={() => pickService(sv.id)}
               accessibilityLabel={`${loc(sv.name)}, ${sv.minutes} min, ${formatMoney(sv.priceCents)}`}
-              leading={<View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: on ? 7 : 2, borderColor: on ? t.colors.accent : t.colors.separator }} />}
+              leading={<RadioDot on={on} />}
               trailing={{ type: 'node', node: <Text variant="headline" tabular>{ltr(formatMoney(sv.priceCents))}</Text> }} />
           );
         })}

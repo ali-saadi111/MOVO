@@ -1,7 +1,8 @@
-import { useSegments } from 'expo-router';
+import { useRoute } from 'expo-router';
 import { createContext, useContext } from 'react';
 
 import type { TintName } from '@/theme/colors';
+import { TabGroupContext } from './nav';
 
 /** Colours that name a section of the app (see `lightFields`). */
 export type SectionTone = TintName;
@@ -19,11 +20,11 @@ const BY_ROUTE: Record<string, SectionTone> = {
 const ToneContext = createContext<SectionTone | null>(null);
 export const ToneProvider = ToneContext.Provider;
 
-/** The colour of the page this component sits on. */
+/** The colour of the page this component sits on. It goes by the page's own route, so it holds while a sheet is open over it. */
 export function useTone(): SectionTone {
   const set = useContext(ToneContext);
-  const seg = useSegments() as string[];
+  const group = useContext(TabGroupContext);
+  const page = useRoute().name.split('/')[0];
   if (set) return set;
-  const i = seg.findIndex((s) => s in BY_GROUP);
-  return (i >= 0 ? BY_ROUTE[seg[i + 1] ?? ''] ?? BY_GROUP[seg[i]] : null) ?? 'mint';
+  return group ? BY_ROUTE[page] ?? BY_GROUP[group] ?? 'mint' : 'mint';
 }

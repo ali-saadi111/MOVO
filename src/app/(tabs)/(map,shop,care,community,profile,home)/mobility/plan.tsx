@@ -1,7 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
-import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ChoiceTile, NeedRow, PayPills, RouteCard, VanOption, chairIcon, chairLabel } from '@/features/mobility/components';
@@ -13,7 +12,7 @@ import { formatMoney } from '@/lib/money';
 import { ltr } from '@/lib/rtl';
 import { useRides } from '@/stores/rides';
 import { layout, space, useTheme } from '@/theme';
-import { Button, ChipRow, DayStrip, PageSheet, PageTitle, Screen, Segmented, Stepper, StickyCTA, STICKY_CTA_SPACE, Switch, Text, TopShade, go, useMobilityFor } from '@/ui';
+import { Button, ChipRow, Collapse, DayStrip, HeroParallax, RollingText, PageSheet, PageTitle, Screen, Segmented, Stepper, StickyCTA, STICKY_CTA_SPACE, Switch, Text, TopShade, go, useMobilityFor } from '@/ui';
 
 const TIMES = ['08:00', '09:00', '10:00', '11:30', '13:00', '14:30', '16:00', '17:30', '19:00'];
 const CHAIRS: ChairKind[] = ['manual', 'power', 'scooter', 'transfer'];
@@ -61,15 +60,17 @@ export default function RidePlan() {
             <Text variant="subheadline" color="textSecondary" numberOfLines={1} style={{ flex: 1 }}>
               {later ? (time && at ? `${fmtDay(at, lang)}, ${fmtTime(at, lang)}` : tr('care.chooseTime', 'Choose a time')) : rent ? tr('ride.startsNow', 'Starts in {{n}} min', { n: VANS[van].minutesAway }) : tr('ride.pickupIn', 'Pickup in {{n}} min', { n: VANS[van].minutesAway })}
             </Text>
-            <Text variant="headline" tabular>{ltr(formatMoney(fare(van)))}</Text>
+            <RollingText value={fare(van)} text={ltr(formatMoney(fare(van)))} variant="headline" />
           </View>
         }>
           <Button label={cta} disabledReason={later && !time ? tr('care.chooseTime', 'Choose a time') : null} onPress={confirm} />
         </StickyCTA>
       }>
-      <RouteMap from={PICKUP} to={to} height={mapH} topInset={insets.top + 44} bottomInset={56}>
-        <TopShade />
-      </RouteMap>
+      <HeroParallax height={mapH}>
+        <RouteMap from={PICKUP} to={to} height={mapH} topInset={insets.top + 44} bottomInset={56}>
+          <TopShade />
+        </RouteMap>
+      </HeroParallax>
 
       <PageSheet over>
       <PageTitle style={{ marginHorizontal: layout.margin }}>{rent ? tr('ride.rentTitle', 'Rent a van') : tr('ride.title', 'Your ride')}</PageTitle>
@@ -83,12 +84,12 @@ export default function RidePlan() {
 
       <Text variant="title3" weight="800" accessibilityRole="header" style={{ marginHorizontal: layout.margin, marginTop: space.xl, marginBottom: space.sm }}>{tr('ride.when', 'When')}</Text>
       <Segmented style={{ marginHorizontal: layout.margin }} values={[rent ? tr('ride.startNow', 'Start now') : tr('ride.now', 'Now'), tr('ride.schedule', 'Schedule')]} index={when} onChange={setWhen} />
-      {later ? (
-        <Animated.View entering={FadeIn.duration(200)} style={{ marginTop: space.md, gap: space.sm }}>
+      <Collapse open={later}>
+        <View style={{ paddingTop: space.md, gap: space.sm }}>
           <DayStrip value={day} onChange={setDay} days={14} />
           <ChipRow options={TIMES.map((x) => ({ value: x, label: ltr(x) }))} value={time ?? ''} onChange={(v) => setTime(v)} />
-        </Animated.View>
-      ) : null}
+        </View>
+      </Collapse>
 
       <Text variant="title3" weight="800" accessibilityRole="header" style={{ marginHorizontal: layout.margin, marginTop: space.xl, marginBottom: space.sm }}>{tr('ride.chooseVan', 'Choose your van')}</Text>
       <View style={{ paddingHorizontal: layout.margin, gap: space.sm }}>

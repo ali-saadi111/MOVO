@@ -12,7 +12,7 @@ import { ltr } from '@/lib/rtl';
 import { call, directions } from '@/lib/whatsapp';
 import { useActivity } from '@/stores/activity';
 import { continuous, layout, space, useTheme } from '@/theme';
-import { Icon, IconButton, Pressable, RatingBadge, Text, go, useMobilityFor, type IconName } from '@/ui';
+import { Enter, Icon, IconButton, Pop, Pressable, RatingBadge, Text, go, useMobilityFor, type IconName } from '@/ui';
 
 /**
  * The selected place's card (§2.9 moment 2), Apple Maps style: name and rating up top,
@@ -62,12 +62,14 @@ export function PlacePinCard({ place, onOpen, onClose }: { place: Place; onOpen:
         </View>
       </Pressable>
       <View style={{ flexDirection: 'row', gap: space.xs, marginTop: space.xs }}>
-        {actions.map((a) => (
-          <Pressable key={a.icon} onPress={a.onPress} accessibilityRole="button" accessibilityLabel={a.label}
-            style={{ flex: 1, height: 60, borderRadius: 20, ...continuous, backgroundColor: a.primary ? t.colors.buttonPrimaryBg : t.colors.fill, alignItems: 'center', justifyContent: 'center', gap: 3 }}>
-            <Icon name={a.icon} size={19} weight="semibold" color={a.primary ? { raw: t.colors.buttonPrimaryFg } : 'textPrimary'} effect={a.bounce ? 'bounce' : 'none'} effectKey={a.bounce ? tick : undefined} />
+        {actions.map((a, i) => (
+          <Enter key={i} delay={50 + i * 40} distance={18} style={{ flex: 1 }}>
+          <Pressable onPress={a.onPress} accessibilityRole="button" accessibilityLabel={a.label}
+            style={{ height: 60, borderRadius: 20, ...continuous, backgroundColor: a.primary ? t.colors.buttonPrimaryBg : t.colors.fill, alignItems: 'center', justifyContent: 'center', gap: 3 }}>
+            <Pop trigger={a.icon}><Icon name={a.icon} size={19} weight="semibold" color={a.primary ? { raw: t.colors.buttonPrimaryFg } : 'textPrimary'} effect={a.bounce ? 'bounce' : 'none'} effectKey={a.bounce ? tick : undefined} /></Pop>
             <Text variant="caption1" weight="600" numberOfLines={1} style={{ color: a.primary ? t.colors.buttonPrimaryFg : t.colors.textPrimary }}>{a.label}</Text>
           </Pressable>
+          </Enter>
         ))}
       </View>
     </Animated.View>

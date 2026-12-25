@@ -1,9 +1,10 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { ScrollView, View, useWindowDimensions } from 'react-native';
-import Animated, { FadeIn } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 
 import { useProduct, useProducts } from '@/data/queries';
+import { FlyToCart } from '@/features/shop/FlyToCart';
 import { CartButton } from '@/features/shell/HeaderButtons';
 import { useLocalized, useT } from '@/i18n';
 import { announce } from '@/lib/a11y';
@@ -12,10 +13,11 @@ import { formatMoney } from '@/lib/money';
 import { ltr } from '@/lib/rtl';
 import { openWhatsApp } from '@/lib/whatsapp';
 import { cartCount, useCart } from '@/stores/cart';
+import { useActivity } from '@/stores/activity';
 import { useSession } from '@/stores/session';
 import { continuous, durations, layout, space, useTheme } from '@/theme';
 import {
-  Button, ErrorState, Icon, ImagePager, ListRow, Pressable, ProductCard, Screen, Section, SectionHeader, Skeleton, StarRating, Stepper, StickyCTA, STICKY_CTA_SPACE, StockLabel, Text, go, specValue, useTabNav,
+  Button, ErrorState, Icon, ImagePager, ListRow, Pop, Pressable, ProductCard, Screen, Section, SectionHeader, Skeleton, StarRating, Stepper, StickyCTA, STICKY_CTA_SPACE, StockLabel, Text, go, showBanner, specValue, useTabNav,
 } from '@/ui';
 
 const HERO_ASPECT = 361 / 310;
@@ -34,6 +36,9 @@ export default function ProductPage() {
   const count = useCart((s) => cartCount(s.lines));
   const user = useSession((s) => s.user);
   const [qty, setQty] = useState(1);
+  const [flights, setFlights] = useState(0);
+  const waiting = useActivity((s) => s.backInStock.includes(id));
+  const toggleWaiting = useActivity((s) => s.toggleBackInStock);
   const [phase, setPhase] = useState<'idle' | 'added' | 'settled'>('idle');
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -48,10 +53,11 @@ export default function ProductPage() {
   }
 
   /** §2.9 moment 4: label cross-fades to "✓ Added to cart", then settles as "View cart · n items". */
-  const onAdd = () => {
+  const onAdd = (n = qty) => {
     if (!user) { go.push(`/auth/gate?action=cart&resume=${encodeURIComponent(`/product/${p.id}`)}`); return; }
     haptic.light();
-    add(p.id, qty);
+    add(p.id, n);
+    setFlights((x) => x + 1);
     announce(tr('product.addedA11y', 'Added to cart'));
     setPhase('added');
     clearTimeout(timer.current);
@@ -61,6 +67,13 @@ export default function ProductPage() {
   const name = loc(p.name);
   const info = (kind: string) => go.push(`/sheets/product-info?id=${p.id}&kind=${kind}`);
   const ask = () => openWhatsApp(`Question about: ${p.name.en}`);
+  const onNotify = () => {
+    haptic.success();
+    toggleWaiting(p.id);
+    if (waiting) announce(tr('product.notifyOff', 'We won’t message you about this one'));
+    else showBanner({ icon: 'bell.fill', tone: 'mint', title: tr('product.notifyOn', 'We’ll let you know'), body: tr('product.notifyBody', 'You’ll get a message when {{name}} is back.', { name }) });
+  };
+  const swap = t.reduceMotion ? undefined : FadeInDown.duration(220);
   const specs = p.keySpecs.slice(0, 4);
   const others = (similar.data ?? []).filter((x) => x.id !== p.id).slice(0, 8);
 
@@ -77,6 +90,7 @@ export default function ProductPage() {
       )}
       headerRight={() => <CartButton />}
       contentBottom={STICKY_CTA_SPACE}
+      overlay={<FlyToCart image={p.images[0]} trigger={flights} />}
       footer={
         <StickyCTA>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
@@ -85,22 +99,28 @@ export default function ProductPage() {
               <Icon name="message.fill" size={21} color="textPrimary" />
             </Pressable>
             {out ? (
-              <View style={{ flex: 1 }}><Button label={tr('product.notify', 'Notify me when it’s back')} icon="bell" onPress={() => { haptic.light(); announce(tr('product.notifyOn', 'We’ll let you know')); }} /></View>
+              <Pop trigger={waiting} scale={1.04} style={{ flex: 1 }}><Button label={waiting ? tr('product.notifyDone', 'We’ll message you') : tr('product.notify', 'Notify me when it’s back')} icon={waiting ? 'checkmark' : 'bell'} variant={waiting ? 'secondary' : 'primary'} onPress={onNotify} /></Pop>
             ) : phase === 'idle' ? (
               <>
                 <View style={{ backgroundColor: t.colors.fill, borderRadius: 25 }}>
                   <Stepper value={qty} label={tr('cart.qty', 'Quantity')} onChange={setQty} max={Math.min(10, p.stock.quantity || 10)} />
                 </View>
-                <View style={{ flex: 1 }}><Button label={tr('product.addShort', 'Add · {{price}}', { price: ltr(formatMoney(p.priceCents * qty)) })} onPress={onAdd} /></View>
+                <View style={{ flex: 1 }}><Button label={tr('product.addShort', 'Add · {{price}}', { price: ltr(formatMoney(p.priceCents * qty)) })} onPress={() => onAdd()} /></View>
               </>
             ) : (
-              <View style={{ flex: 1 }}>
+              <Animated.View key={phase} entering={swap} style={{ flex: 1, flexDirection: 'row', gap: space.xs }}>
                 {phase === 'added' ? (
-                  <Button label={tr('product.added', '✓ Added to cart')} variant="secondary" onPress={() => push('/cart')} />
+                  <View style={{ flex: 1 }}><Button label={tr('product.added', '✓ Added to cart')} variant="secondary" onPress={() => push('/cart')} /></View>
                 ) : (
-                  <Button label={(count === 1 ? tr('product.viewCartOne', 'View cart · 1 item') : tr('product.viewCart', 'View cart · {{n}} items', { n: count }))} variant="secondary" icon="cart" onPress={() => push('/cart')} />
+                  <>
+                    <Pressable onPress={() => onAdd(1)} feedback="scale" accessibilityRole="button" accessibilityLabel={tr('product.addAnother', 'Add another')}
+                      style={{ width: 50, height: 50, borderRadius: 25, backgroundColor: t.colors.fill, alignItems: 'center', justifyContent: 'center' }}>
+                      <Icon name="plus" size={20} weight="bold" color="textPrimary" />
+                    </Pressable>
+                    <View style={{ flex: 1 }}><Button label={(count === 1 ? tr('product.viewCartOne', 'View cart · 1 item') : tr('product.viewCart', 'View cart · {{n}} items', { n: count }))} onPress={() => push('/cart')} /></View>
+                  </>
                 )}
-              </View>
+              </Animated.View>
             )}
           </View>
         </StickyCTA>

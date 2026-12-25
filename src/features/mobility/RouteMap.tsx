@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Text as RNText, View, type StyleProp, type ViewStyle } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, ZoomIn, useAnimatedProps, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withTiming } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 
 import { brand, useTheme } from '@/theme';
@@ -24,6 +24,8 @@ const my = (lat: number) => {
 };
 const ix = (lng: number) => mx(lng) - mx(CENTER.lng) + SIZE / 2;
 const iy = (lat: number) => my(lat) - my(CENTER.lat) + SIZE / 2;
+
+const APath = Animated.createAnimatedComponent(Path);
 
 type Pt = { lat: number; lng: number };
 type XY = { x: number; y: number };
@@ -78,15 +80,20 @@ export function RouteMap({ from, to, van, height, focus = 'route', topInset = 0,
   const band = height - topInset - bottomInset;
   const off = { x: w / 2 - target.x, y: topInset + band / 2 - target.y };
   const ink = dark ? brand.mint : brand.navy;
+  // The trip reports a new spot once a second; the map and the van glide between them.
+  const frame = useGlide(off, !!w);
+  const van1 = useGlide(v ?? a, !!w);
+  const frameStyle = useAnimatedStyle(() => ({ transform: [{ translateX: frame.x.value }, { translateY: frame.y.value }] }));
+  const vanStyle = useAnimatedStyle(() => ({ transform: [{ translateX: van1.x.value }, { translateY: van1.y.value }] }));
   return (
     <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={[{ height, overflow: 'hidden', backgroundColor: t.colors.mapLand }, style]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       {w ? (
-        <View style={{ position: 'absolute', left: off.x, top: off.y, width: SIZE, height: SIZE }}>
+        <Animated.View style={[{ position: 'absolute', left: 0, top: 0, width: SIZE, height: SIZE }, frameStyle]}>
           <Image source={IMG} style={{ width: SIZE, height: SIZE, opacity: dark ? 0.5 : 1 }} contentFit="cover" />
           {b && c ? (
             <Svg width={SIZE} height={SIZE} style={{ position: 'absolute', left: 0, top: 0 }}>
               <Path d={`M${a.x} ${a.y} Q${c.x} ${c.y} ${b.x} ${b.y}`} stroke={dark ? '#022733' : '#FFFFFF'} strokeWidth={11} strokeLinecap="round" fill="none" />
-              <Path d={`M${a.x} ${a.y} Q${c.x} ${c.y} ${b.x} ${b.y}`} stroke={ink} strokeWidth={6} strokeLinecap="round" fill="none" />
+              <RouteLine a={a} b={b} c={c} color={ink} />
             </Svg>
           ) : null}
           {/* Pickup: a ring with a dot. */}
@@ -95,27 +102,58 @@ export function RouteMap({ from, to, van, height, focus = 'route', topInset = 0,
           </View>
           {/* Drop-off: a mint square pin. */}
           {b ? (
-            <View style={{ position: 'absolute', left: b.x - 17, top: b.y - 40, alignItems: 'center' }}>
+            <Animated.View entering={ZoomIn.delay(DRAW_MS + 100).springify().damping(12).stiffness(210)} style={{ position: 'absolute', left: b.x - 17, top: b.y - 40, alignItems: 'center' }}>
               <View style={{ width: 34, height: 34, borderRadius: 11, backgroundColor: brand.mint, borderWidth: 3, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', boxShadow: '0 3px 10px rgba(1,52,71,0.35)' }}>
                 <Icon name="flag.fill" size={15} color={{ raw: brand.navy }} />
               </View>
               <View style={{ width: 3, height: 8, backgroundColor: '#FFFFFF' }} />
-            </View>
+            </Animated.View>
           ) : null}
           {v ? (
-            <View style={{ position: 'absolute', left: v.x - 60, top: v.y - 60, width: 120, height: 120, alignItems: 'center', justifyContent: 'center' }}>
+            <Animated.View style={[{ position: 'absolute', left: -60, top: -60, width: 120, height: 120, alignItems: 'center', justifyContent: 'center' }, vanStyle]}>
               <VanPulse />
               <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: brand.navy, borderWidth: 3, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', boxShadow: '0 4px 14px rgba(1,52,71,0.4)' }}>
                 <Icon name="car.side.fill" size={22} color={{ raw: brand.mint }} />
               </View>
-            </View>
+            </Animated.View>
           ) : null}
-        </View>
+        </Animated.View>
       ) : null}
       <RNText style={{ position: 'absolute', left: 10, bottom: bottomInset + 4, fontSize: 9, color: dark ? '#7f9aa4' : '#4a5a60' }}>© Mapbox © OpenStreetMap</RNText>
       {children}
     </View>
   );
+}
+
+const DRAW_MS = 800;
+
+/** The route draws itself from pickup to drop-off. */
+function RouteLine({ a, b, c, color }: { a: XY; b: XY; c: XY; color: string }) {
+  const t = useTheme();
+  const len = Math.ceil(Array.from({ length: 24 }, (_, i) => [bez(a, c, b, i / 24), bez(a, c, b, (i + 1) / 24)]).reduce((n, [p, q]) => n + Math.hypot(q.x - p.x, q.y - p.y), 0)) + 2;
+  const left = useSharedValue(t.reduceMotion ? 0 : len);
+  useEffect(() => { if (!t.reduceMotion) { left.value = len; left.value = withDelay(250, withTiming(0, { duration: DRAW_MS, easing: Easing.inOut(Easing.cubic) })); } }, [len, left, t.reduceMotion]);
+  const props = useAnimatedProps(() => ({ strokeDashoffset: left.value }));
+  return <APath d={`M${a.x} ${a.y} Q${c.x} ${c.y} ${b.x} ${b.y}`} stroke={color} strokeWidth={6} strokeLinecap="round" fill="none" strokeDasharray={[len, len]} animatedProps={props} />;
+}
+
+/** Moves a point smoothly to each new place it is given. The first one is set at once. */
+function useGlide(to: XY, ready: boolean) {
+  const t = useTheme();
+  const x = useSharedValue(to.x);
+  const y = useSharedValue(to.y);
+  const placed = useRef<XY | null>(null);
+  useEffect(() => {
+    if (!ready) return;
+    const from = placed.current;
+    placed.current = { x: to.x, y: to.y };
+    if (!from || t.reduceMotion) { x.value = to.x; y.value = to.y; return; }
+    // Small steps are the van driving, so they join up; a big one is the map reframing.
+    const cfg = Math.hypot(to.x - from.x, to.y - from.y) > 70 ? { duration: 900, easing: Easing.inOut(Easing.cubic) } : { duration: 1050, easing: Easing.linear };
+    x.value = withTiming(to.x, cfg);
+    y.value = withTiming(to.y, cfg);
+  }, [to.x, to.y, ready, x, y, t.reduceMotion]);
+  return { x, y };
 }
 
 /** A mint ring that keeps rippling out from the van while the trip is live. */

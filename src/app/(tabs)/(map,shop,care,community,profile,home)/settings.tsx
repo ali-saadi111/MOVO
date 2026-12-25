@@ -1,6 +1,7 @@
 import { View } from 'react-native';
 
 import { useT } from '@/i18n';
+import { useFilters } from '@/stores/filters';
 import { useSession } from '@/stores/session';
 import { useSettings } from '@/stores/settings';
 import { space } from '@/theme';
@@ -15,6 +16,8 @@ export default function Settings() {
   const tr = useT();
   const { push } = useTabNav();
   const s = useSettings();
+  const picksHidden = useFilters((x) => x.picksHidden);
+  const setPicks = useFilters((x) => x.setPicks);
   const user = useSession((x) => x.user);
   const appearance: ('system' | 'light' | 'dark')[] = ['system', 'light', 'dark'];
   const on = Object.values(s.notify).filter(Boolean).length;
@@ -37,9 +40,10 @@ export default function Settings() {
         <ListRow icon="globe.americas.fill" title={tr('settings.language', 'Language')} trailing={{ type: 'value', text: s.lang === 'ar' ? 'العربية' : 'English' }} onPress={() => go.push('/sheets/language')} />
         <ListRow icon="bell.badge" title={tr('settings.notifications', 'Notifications')} subtitle={`${checkIn}${s.quietHours ? ' · ' + tr('settings.quietShort', 'quiet at night') : ''}`} subtitleLines={1}
           trailing={{ type: 'value', text: tr('settings.onOf', '{{on}} of {{total}} on', { on, total }) }} onPress={() => push('/notification-settings')} />
+        <ListRow icon="bag" title={tr('settings.picks', 'Picked for you in the Shop')} trailing={sw(tr('settings.picks', 'Picked for you in the Shop'), !picksHidden, (v) => setPicks({ picksHidden: !v }))} />
       </Section>
       <Section header={tr('settings.about', 'About')}>
-        <ListRow icon="hand.raised" title={tr('settings.privacyTerms', 'Privacy and terms')} onPress={() => {}} />
+        <ListRow icon="hand.raised" title={tr('settings.privacyTerms', 'Privacy and terms')} onPress={() => go.push('/sheets/privacy')} />
         <ListRow icon="photo" title={tr('settings.credits', 'Photo credits')} onPress={() => push('/credits')} />
       </Section>
       {user ? (

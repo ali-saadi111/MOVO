@@ -8,7 +8,7 @@ import { formatMoney } from '@/lib/money';
 import { ltr } from '@/lib/rtl';
 import { useActivity } from '@/stores/activity';
 import { layout } from '@/theme';
-import { EmptyState, ListRow, ProductThumb, Screen, Section, Segmented, go, useTabNav } from '@/ui';
+import { EmptyState, Enter, ListRow, ProductThumb, Screen, Section, Segmented, go, useTabNav } from '@/ui';
 
 export default function Orders() {
   const tr = useT();
@@ -22,10 +22,10 @@ export default function Orders() {
     <Screen title={tr('profile.orders', 'My orders')} variant="root"
       lead={<View style={{ paddingHorizontal: layout.margin }}><Segmented values={[tr('seg.upcoming', 'Current'), tr('seg.past', 'Past')]} index={seg} onChange={setSeg} /></View>}>
       {!orders.length ? <EmptyState symbol="shippingbox" message={tr('orders.empty', 'No orders here yet.')} actionLabel={tr('cart.browse', 'Browse the shop')} onAction={() => go.push('/(tabs)/(shop)/shop')} /> : (
-        <Section>{orders.map((o) => {
+        <Enter key={seg} from={seg ? 'end' : 'start'} distance={36}><Section>{orders.map((o) => {
           const first = sync.product(o.lines[0]?.productId);
           return <ListRow key={o.id} leading={first ? <ProductThumb image={first.images[0]} /> : undefined} icon={first ? undefined : 'shippingbox'} title={first ? loc(first.name) : ltr(o.id)} subtitle={`${status[o.status]}, ${fmtDay(o.placedAt, lang)}`} trailing={{ type: 'value', text: ltr(formatMoney(o.totalCents)) }} onPress={() => push(`/order/${o.id}`)} />;
-        })}</Section>
+        })}</Section></Enter>
       )}
     </Screen>
   );

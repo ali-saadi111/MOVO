@@ -1,12 +1,14 @@
 import { Stack, useNavigation } from 'expo-router';
-import { useLayoutEffect, useRef, useState, type ComponentRef, type ReactNode, type RefObject } from 'react';
-import { RefreshControl, ScrollView, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { useLayoutEffect, useState, type ReactNode } from 'react';
+import { RefreshControl, View, type NativeScrollEvent } from 'react-native';
+import Animated, { runOnJS, useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { layout, space, useTheme } from '@/theme';
+import { space, useTheme } from '@/theme';
 import { useScrollBottom } from './nav';
-import { PageSheet, PageTitle } from './PageHeader';
+import { ScrollYContext } from './motion';
+import { FieldHeader, PageSheet } from './PageHeader';
 import { ToneProvider, useTone, type SectionTone } from './tone';
 
 export type ScreenProps = {
@@ -30,7 +32,6 @@ export type ScreenProps = {
   onRefresh?: () => void;
   footer?: ReactNode;
   children?: ReactNode;
-  scrollRef?: RefObject<ComponentRef<typeof ScrollView> | null>;
   /** Hero screens show the title inline once the scroll passes this offset. */
   heroHeight?: number;
   contentBottom?: number;
@@ -40,12 +41,15 @@ export type ScreenProps = {
   overlay?: ReactNode;
 };
 
+/** How far the field reaches under the sheet, so its colour fills the round corners and the gap while the sheet rises. */
+const TUCK = 52;
+
 /**
  * Every page in Movo: a field in the section's colour with the title in campaign lettering,
  * then a white sheet with the content. Native keeps the real UINavigationBar for Back and the
  * small title (Liquid Glass on iOS 26), transparent over the field.
  */
-export function Screen({ title, variant = 'detail', tone: toneProp, lead, actions, bigTitle = true, headerRight, refreshing, onRefresh, footer, children, scrollRef, heroHeight = 240, contentBottom = 0, onScrollEvent, overlay }: ScreenProps) {
+export function Screen({ title, variant = 'detail', tone: toneProp, lead, actions, bigTitle = true, headerRight, refreshing, onRefresh, footer, children, heroHeight = 240, contentBottom = 0, onScrollEvent, overlay }: ScreenProps) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const bottom = useScrollBottom();
@@ -56,18 +60,24 @@ export function Screen({ title, variant = 'detail', tone: toneProp, lead, action
   const nav = useNavigation();
   // The big title is in the page, so the bar's small one only shows after it has scrolled away.
   const [small, setSmall] = useState(false);
-  const last = useRef(false);
   useLayoutEffect(() => {
     nav.setOptions({ title: small ? title : '' });
   }, [nav, title, small]);
   const after = hero ? heroHeight - 100 : bigTitle ? 40 : 200;
-  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    onScrollEvent?.(e.nativeEvent);
-    const s = e.nativeEvent.contentOffset.y > after;
-    if (s !== last.current) { last.current = s; setSmall(s); }
-  };
+  const y = useSharedValue(0);
+  const past = useSharedValue(false);
+  const listen = !!onScrollEvent;
+  const onJS = (e: NativeScrollEvent) => onScrollEvent?.(e);
+  // The page moves with the scroll on the UI thread; React only hears about the bar changing.
+  const onScroll = useAnimatedScrollHandler((e) => {
+    y.value = e.contentOffset.y;
+    const s = e.contentOffset.y > after;
+    if (s !== past.value) { past.value = s; runOnJS(setSmall)(s); }
+    if (listen) runOnJS(onJS)(e as NativeScrollEvent);
+  });
   return (
     <ToneProvider value={tone}>
+      <ScrollYContext.Provider value={y}>
       <View style={{ flex: 1, backgroundColor: hero ? t.colors.bgPrimary : t.fields[tone].bg }}>
         <Stack.Screen
           options={tab ? { headerShown: false } : {
@@ -81,8 +91,7 @@ export function Screen({ title, variant = 'detail', tone: toneProp, lead, action
         />
         {/* Pulling past the end shows more sheet, not the field. */}
         {hero ? null : <View style={{ position: 'absolute', start: 0, end: 0, bottom: 0, height: '45%', backgroundColor: t.colors.bgPrimary }} />}
-        <ScrollView
-          ref={scrollRef as never}
+        <Animated.ScrollView
           contentInsetAdjustmentBehavior="never"
           onScroll={onScroll}
           scrollEventThrottle={16}
@@ -91,23 +100,16 @@ export function Screen({ title, variant = 'detail', tone: toneProp, lead, action
         >
           {hero ? <View style={{ paddingBottom: bottom + contentBottom }}>{children}</View> : (
             <>
-              <View style={{ paddingTop: tab ? insets.top + 4 : insets.top + 48, paddingBottom: space.lg, gap: space.md, backgroundColor: t.fields[tone].bg, marginBottom: -30, zIndex: 0 }}>
-                {tab ? (
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 52, paddingHorizontal: layout.margin }}>
-                    <PageTitle lines={1} style={{ flex: 1 }}>{title}</PageTitle>
-                    <View style={{ flexDirection: 'row', gap: space.xs }}>{actions}</View>
-                  </View>
-                ) : bigTitle ? <PageTitle style={{ paddingHorizontal: layout.margin, paddingTop: 2 }}>{title}</PageTitle> : null}
-                {lead}
-                <View style={{ height: 30 - space.md }} />
-              </View>
+              <FieldHeader title={title} tab={tab} bigTitle={bigTitle} actions={actions} lead={lead}
+                style={{ paddingTop: tab ? insets.top + 4 : insets.top + 48, paddingBottom: space.lg + TUCK, marginBottom: -TUCK, backgroundColor: t.fields[tone].bg }} />
               <PageSheet style={{ paddingBottom: bottom + contentBottom }}>{children}</PageSheet>
             </>
           )}
-        </ScrollView>
+        </Animated.ScrollView>
         {overlay}
         {footer}
       </View>
+      </ScrollYContext.Provider>
     </ToneProvider>
   );
 }

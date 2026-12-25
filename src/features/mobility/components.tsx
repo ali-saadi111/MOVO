@@ -8,7 +8,7 @@ import { haptic } from '@/lib/haptics';
 import { ltr } from '@/lib/rtl';
 import { formatMoney } from '@/lib/money';
 import { brand, continuous, layout, radii, space, useTheme } from '@/theme';
-import { Icon, PayLogo, Pressable, Text, type IconName } from '@/ui';
+import { Icon, PayLogo, Pop, Pressable, Text, useChoiceStyle, type IconName } from '@/ui';
 
 import { VANS, type ChairKind, type Spot, type VanKind } from './data';
 
@@ -85,13 +85,13 @@ export function SpotRow({ spot, minutes, onPress, index = 0 }: { spot: Spot; min
 
 /** One van to choose: photo, name, seats, how far away, and the fare. */
 export function VanOption({ kind, selected, fare, onPress, rent }: { kind: VanKind; selected: boolean; fare: number; onPress: () => void; rent?: boolean }) {
-  const t = useTheme();
   const tr = useT();
   const loc = useLocalized();
   const v = VANS[kind];
+  const look = useChoiceStyle(selected);
   return (
     <Pressable feedback="scale" onPress={() => { haptic.selection(); onPress(); }} accessibilityRole="radio" accessibilityState={{ selected }} accessibilityLabel={`${loc(v.name)}, ${loc(v.seats)}, ${formatMoney(fare)}`}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: 10, borderRadius: radii.card, ...continuous, borderWidth: 2, borderColor: selected ? (t.scheme === 'dark' ? brand.mint : brand.navy) : 'transparent', backgroundColor: selected ? t.colors.bgElevated : t.colors.fill }}>
+      style={[{ flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: 10, borderRadius: radii.card, ...continuous, borderWidth: 2 }, look]}>
       <Image source={v.photo} style={{ width: 96, height: 72, borderRadius: 16 }} contentFit="cover" />
       <View style={{ flex: 1, gap: 2 }}>
         <Text variant="headline" weight="800" numberOfLines={1}>{loc(v.name)}</Text>
@@ -114,11 +114,12 @@ export const chairLabel = (tr: (k: string, e: string) => string, c: ChairKind) =
 export function ChoiceTile({ icon, label, selected, onPress }: { icon: IconName; label: string; selected: boolean; onPress: () => void }) {
   const t = useTheme();
   const c = t.tints.sky;
+  const look = useChoiceStyle(selected);
   return (
     <Pressable feedback="scale" onPress={() => { haptic.selection(); onPress(); }} accessibilityRole="radio" accessibilityState={{ selected }} accessibilityLabel={label}
-      style={{ width: '48%', flexGrow: 1, minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: space.sm, borderRadius: radii.cell, ...continuous, borderWidth: 2, borderColor: selected ? (t.scheme === 'dark' ? brand.mint : brand.navy) : 'transparent', backgroundColor: selected ? t.colors.bgElevated : t.colors.fill }}>
+      style={[{ width: '48%', flexGrow: 1, minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: space.sm, borderRadius: radii.cell, ...continuous, borderWidth: 2 }, look]}>
       <View style={{ width: 36, height: 36, borderRadius: 12, ...continuous, backgroundColor: c.bg, alignItems: 'center', justifyContent: 'center' }}>
-        <Icon name={icon} size={18} color={{ raw: c.ink }} fill />
+        <Pop trigger={selected}><Icon name={icon} size={18} color={{ raw: c.ink }} fill /></Pop>
       </View>
       <Text variant="subheadline" weight="700" numberOfLines={2} style={{ flex: 1 }}>{label}</Text>
     </Pressable>
@@ -127,22 +128,34 @@ export function ChoiceTile({ icon, label, selected, onPress }: { icon: IconName;
 
 /** Cash, Whish or card as three pills with their logos. */
 export function PayPills({ value, onChange }: { value: string; onChange: (m: string) => void }) {
-  const t = useTheme();
   const tr = useT();
   const opts: [string, string][] = [['cash', tr('pay.cash', 'Cash')], ['whish', 'Whish'], ['card', tr('pay.cardShort', 'Card')]];
   return (
     <View style={{ flexDirection: 'row', gap: space.xs, paddingHorizontal: layout.margin }}>
-      {opts.map(([m, label]) => {
-        const on = value === m;
-        return (
-          <Pressable key={m} feedback="scale" onPress={() => { haptic.selection(); onChange(m); }} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={label}
-            style={{ flex: 1, height: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 26, borderWidth: 2, borderColor: on ? (t.scheme === 'dark' ? brand.mint : brand.navy) : 'transparent', backgroundColor: on ? t.colors.bgElevated : t.colors.fill }}>
-            <PayLogo method={m} size={26} />
-            <Text variant="subheadline" weight="700">{label}</Text>
-          </Pressable>
-        );
-      })}
+      {opts.map(([m, label]) => <PayPill key={m} method={m} label={label} on={value === m} onPress={() => { haptic.selection(); onChange(m); }} />)}
     </View>
+  );
+}
+function PayPill({ method, label, on, onPress }: { method: string; label: string; on: boolean; onPress: () => void }) {
+  const look = useChoiceStyle(on);
+  return (
+    <Pressable feedback="scale" onPress={onPress} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={label}
+      style={[{ flex: 1, height: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 26, borderWidth: 2 }, look]}>
+      <PayLogo method={method} size={26} />
+      <Text variant="subheadline" weight="700">{label}</Text>
+    </Pressable>
+  );
+}
+
+/** How long to rent for, with its price. */
+export function HoursTile({ title, price, on, onPress }: { title: string; price: string; on: boolean; onPress: () => void }) {
+  const look = useChoiceStyle(on);
+  return (
+    <Pressable feedback="scale" onPress={onPress} accessibilityRole="radio" accessibilityState={{ selected: on }}
+      style={[{ width: '48%', flexGrow: 1, height: 84, borderRadius: radii.cell, ...continuous, padding: space.sm, justifyContent: 'space-between', borderWidth: 2 }, look]}>
+      <Text variant="title3" weight="800">{title}</Text>
+      <Text variant="subheadline" color="textSecondary" tabular>{price}</Text>
+    </Pressable>
   );
 }
 

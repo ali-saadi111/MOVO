@@ -1,6 +1,7 @@
 import { specialistPhoto } from '@/art/people';
 import { useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
+import Animated, { ZoomIn } from 'react-native-reanimated';
 
 import { sync } from '@/data';
 import { PLAN } from '@/features/care/booking';
@@ -11,7 +12,7 @@ import { fmtLongDay, fmtTime, useNow } from '@/lib/dates';
 import { call, directions, openWhatsApp } from '@/lib/whatsapp';
 import { useActivity } from '@/stores/activity';
 import { continuous, layout, radii, space, useTheme } from '@/theme';
-import { Avatar, EmptyState, Icon, Pressable, Screen, Tag, Text, TicketCard, go, useTabNav } from '@/ui';
+import { Avatar, Button, EmptyState, Enter, Icon, Pressable, Screen, Tag, Text, TicketCard, go, useTabNav } from '@/ui';
 import type { IconName } from '@/ui/symbols';
 
 /** Round action under the ticket, like Wallet or a ride app. */
@@ -55,7 +56,7 @@ export default function BookingDetail() {
                 <Text variant="title3" weight="700" numberOfLines={2}>{loc(svc.name)}</Text>
                 <Text variant="footnote" color="textSecondary" numberOfLines={1}>{lang === 'ar' ? s.nameAr : s.name} · {loc(s.profession)}</Text>
               </View>
-              {cancelled ? <Tag label={tr('booking.cancelled', 'Cancelled')} tone="warning" /> : null}
+              {cancelled ? <Animated.View entering={ZoomIn.springify().damping(14).stiffness(200)}><Tag label={tr('booking.cancelled', 'Cancelled')} tone="warning" /></Animated.View> : null}
             </View>
           }
           rows={[
@@ -71,7 +72,7 @@ export default function BookingDetail() {
           <View style={{ flexDirection: 'row', paddingHorizontal: layout.margin }}>
             <Action icon="phone.fill" label={tr('booking.callShort', 'Call')} onPress={() => call('+96170000001')} disabledNote={hoursAway > 24 ? tr('booking.callFrom', 'You can call from the day before') : null} />
             <Action icon="message.fill" label={tr('booking.message', 'Message')} onPress={() => openWhatsApp(`About my booking ${b.id.toUpperCase()} with ${s.name}`)} />
-            <Action icon="clock.arrow.circlepath" label={tr('booking.reschedule', 'Reschedule')} onPress={() => push(`/book/${s.id}?where=${b.where}&service=${svc.id}`)} />
+            <Action icon="clock.arrow.circlepath" label={tr('booking.reschedule', 'Reschedule')} onPress={() => push(`/book/${s.id}?where=${b.where}&service=${svc.id}&move=${b.id}`)} />
             {clinic ? <Action icon="arrow.triangle.turn.up.right.diamond.fill" label={tr('place.directions', 'Directions')} onPress={() => directions(clinic.lat, clinic.lng, loc(clinic.name))} /> : null}
           </View>
           {hoursAway > 24 ? <Text variant="caption1" color="textSecondary" align="center" style={{ marginTop: space.xs, marginHorizontal: layout.margin }}>{tr('booking.callFrom', 'You can call from the day before')}</Text> : null}
@@ -87,7 +88,11 @@ export default function BookingDetail() {
         <Pressable feedback="highlight" onPress={() => go.push(`/sheets/confirm?kind=cancelBooking&id=${b.id}`)} accessibilityRole="button" style={{ alignSelf: 'center', paddingVertical: space.md, paddingHorizontal: space.lg, marginTop: space.md, marginBottom: space.lg }}>
           <Text variant="body" weight="600" color="danger">{tr('booking.cancel', 'Cancel booking')}</Text>
         </Pressable>
-      ) : null}
+      ) : (
+        <Enter style={{ margin: layout.margin, marginTop: space.lg }}>
+          <Button label={tr('booking.again', 'Book again')} onPress={() => push(`/book/${s.id}?where=${b.where}&service=${svc.id}`)} />
+        </Enter>
+      )}
     </Screen>
   );
 }

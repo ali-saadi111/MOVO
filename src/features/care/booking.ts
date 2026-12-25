@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
 
 import { repos } from '@/data';
 import type { Specialist } from '@/data';
@@ -19,6 +20,27 @@ export function useCareDraft() {
   const draft: CareDraft = { ...DEFAULTS, ...raw };
   const set = (patch: Partial<CareDraft>) => save('care', { ...draftNow(), ...patch });
   return [draft, set] as const;
+}
+
+/**
+ * The draft, starting from what a link carried (service, home or clinic). The link only sets the
+ * starting point: once it's in the draft, changes made in the sheets win.
+ */
+export function useSeededCareDraft(seed: { service?: string; where?: Where }) {
+  const [draft, set] = useCareDraft();
+  const { service, where } = seed;
+  const key = `${service ?? ''}|${where ?? ''}`;
+  const [applied, setApplied] = useState('|');
+  const patch: Partial<CareDraft> = { ...(service ? { service } : {}), ...(where ? { where } : {}) };
+  useEffect(() => {
+    if (key === applied) return;
+    set(patch);
+    // The draft lives in a store outside React, so this only marks that it now holds the link's values.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setApplied(key);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, applied]);
+  return [key === applied ? draft : { ...draft, ...patch }, set] as const;
 }
 
 /** Latest draft straight from the store, so two quick edits don't overwrite each other. */

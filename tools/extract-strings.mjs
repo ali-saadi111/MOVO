@@ -15,6 +15,8 @@ function scan(src, p) {
 }
 walk('src');
 Object.assign(out, { 'rel.parent': 'Parent', 'rel.child': 'Child', 'rel.partner': 'Partner', 'rel.other': 'Other', 'rel.daughter': 'Daughter' });
+// Used through a variable (AREAS on the map), so the pattern above can't see them.
+Object.assign(out, { 'area.downtown': 'Downtown Beirut', 'area.hamra': 'Hamra', 'area.raouche': 'Raouché', 'area.saida': 'Saida' });
 const sorted = Object.fromEntries(Object.keys(out).sort().map((k) => [k, out[k]]));
 writeFileSync('src/i18n/locales/en.json', JSON.stringify(sorted, null, 2) + '\n');
 console.log(Object.keys(sorted).length, 'strings');

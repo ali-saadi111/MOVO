@@ -1,7 +1,7 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
-import Animated, { FadeIn } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 
 import { usePlace } from '@/data/queries';
 import { requireAccount } from '@/features/shell/auth';
@@ -15,7 +15,7 @@ import { call, directions } from '@/lib/whatsapp';
 import { useActivity } from '@/stores/activity';
 import { continuous, layout, radii, space, useTheme } from '@/theme';
 import {
-  ArtImage, Button, ChecklistRow, ChipRow, Divider, ErrorState, FitsLine, Icon, PageSheet, Pressable, RatingBadge, Screen, Skeleton, StarRating, Text, TopShade, go, useTabNav, type IconName,
+  ArtImage, Button, ChecklistRow, ChipRow, Divider, Enter, ErrorState, FitsLine, HeroParallax, Icon, PageSheet, Pop, Pressable, RatingBadge, Screen, Skeleton, StarRating, Text, TopShade, go, useTabNav, type IconName,
 } from '@/ui';
 
 export default function PlacePage() {
@@ -52,8 +52,10 @@ export default function PlacePage() {
 
   return (
     <Screen title={loc(p.name)} variant="hero" heroHeight={295}>
-      <ArtImage image={p.hero} aspect={4 / 3} radius={0} edge={false} />
-      <TopShade />
+      <HeroParallax height={295}>
+        <ArtImage image={p.hero} aspect={4 / 3} radius={0} edge={false} />
+        <TopShade />
+      </HeroParallax>
       <PageSheet over>
       <Animated.View entering={FadeIn.duration(200)} style={{ paddingHorizontal: layout.margin, gap: 2 }}>
         <Text variant="title1" weight="800" style={{ letterSpacing: -0.5 }}>{loc(p.name)}</Text>
@@ -75,8 +77,8 @@ export default function PlacePage() {
 
       <View style={{ flexDirection: 'row', gap: space.xs, paddingHorizontal: layout.margin, marginTop: space.md }}>
         {actions.map((a) => (
-          <Pressable key={a.label} onPress={a.onPress} accessibilityRole="button" accessibilityLabel={a.label} style={{ flex: 1, height: 60, borderRadius: 20, ...continuous, backgroundColor: a.primary ? t.colors.buttonPrimaryBg : t.colors.fill, alignItems: 'center', justifyContent: 'center', gap: 2 }}>
-            <Icon name={a.icon} size={18} weight="semibold" color={a.primary ? { raw: t.colors.buttonPrimaryFg } : 'textPrimary'} effect={a.icon.startsWith('bookmark') ? 'bounce' : 'none'} effectKey={a.icon.startsWith('bookmark') ? saveTick : undefined} />
+          <Pressable key={a.icon.replace('.fill', '')} onPress={a.onPress} accessibilityRole="button" accessibilityLabel={a.label} style={{ flex: 1, height: 60, borderRadius: 20, ...continuous, backgroundColor: a.primary ? t.colors.buttonPrimaryBg : t.colors.fill, alignItems: 'center', justifyContent: 'center', gap: 2 }}>
+            <Pop trigger={a.icon}><Icon name={a.icon} size={18} weight="semibold" color={a.primary ? { raw: t.colors.buttonPrimaryFg } : 'textPrimary'} effect={a.icon.startsWith('bookmark') ? 'bounce' : 'none'} effectKey={a.icon.startsWith('bookmark') ? saveTick : undefined} /></Pop>
             <Text variant="caption1" weight="600" style={{ color: a.primary ? t.colors.buttonPrimaryFg : t.colors.textPrimary }}>{a.label}</Text>
           </Pressable>
         ))}
@@ -84,10 +86,10 @@ export default function PlacePage() {
 
       <Section title={tr('place.checklist', 'Accessibility checklist')}>
         {p.rating.checklist.map((c, i) => (
-          <View key={c.key}>
+          <Enter key={c.key} delay={160 + i * 45} distance={16}>
             {i > 0 ? <Divider inset={48} /> : null}
             <ChecklistRow item={c} />
-          </View>
+          </Enter>
         ))}
       </Section>
 
@@ -114,15 +116,15 @@ export default function PlacePage() {
       <Section title={tr('place.reviews', 'Reviews')} flush>
         <ChipRow options={[{ value: 'all', label: tr('map.cat.all', 'All') }, ...(['manual', 'power', 'walker-crutches'] as const).map((m) => ({ value: m, label: mobilityLabel(tr, m) }))]} value={revFilter} onChange={setRevFilter} />
         <View style={{ paddingHorizontal: layout.margin, marginTop: space.sm }}>
-          {reviews.length ? reviews.map((r) => (
-            <View key={r.id} style={{ paddingVertical: space.sm, gap: 4 }}>
+          {reviews.length ? reviews.map((r, i) => (
+            <Animated.View key={r.id} entering={FadeInDown.delay(i * 40).duration(220)} style={{ paddingVertical: space.sm, gap: 4 }}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                 <Text variant="headline">{r.author}</Text>
                 <StarRating value={r.stars} size={13} label={tr('product.rating', 'Rating')} />
               </View>
               <Text variant="footnote" color="textSecondary">{mobilityLabel(tr, r.mobility)}</Text>
               <Text variant="body">{r.text}</Text>
-            </View>
+            </Animated.View>
           )) : <Text variant="body" color="textSecondary">{tr('place.noReviews', 'No reviews from people who move this way yet.')}</Text>}
         </View>
       </Section>
