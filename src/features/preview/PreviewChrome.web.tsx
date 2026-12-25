@@ -43,6 +43,12 @@ export function PreviewChrome({ children }: { children: ReactNode }) {
       document.head.appendChild(el);
     }
   }, [lang, t.colors.bgPrimary]);
+  // A page that was hidden would replay its entrance when it shows again: drop each entrance once it has played.
+  useEffect(() => {
+    const done = (e: AnimationEvent) => { const el = e.target as HTMLElement & { isDummy?: boolean }; if (!el.isDummy && el.style?.animationName === e.animationName) el.style.animationName = ''; };
+    document.addEventListener('animationend', done);
+    return () => document.removeEventListener('animationend', done);
+  }, []);
   const fg = t.scheme === 'dark' ? '#FFFFFF' : '#000000';
   return (
     <SafeAreaInsetsContext.Provider value={insets}>

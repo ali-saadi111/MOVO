@@ -17,9 +17,11 @@ export function LiquidGlassFill({ width, height, radius, displacement = 64, elas
   if (!width || !height) return null;
   return (
     <View pointerEvents={elasticity ? 'auto' : 'none'} style={StyleSheet.absoluteFill}>
+      {/* The library draws a heavy black drop shadow that its own rim then bends back into the glass as grey smudges. */}
+      <style>{'.glass{box-shadow:none!important}'}</style>
       {frost ? (
         // Frosted backing: blurs whatever scrolls behind the glass and evens out its colour so labels stay readable.
-        <View style={[StyleSheet.absoluteFill, { borderRadius: radius, backgroundColor: dark ? 'rgba(22,30,34,0.42)' : 'rgba(255,255,255,0.42)', backdropFilter: 'blur(22px) saturate(160%)', WebkitBackdropFilter: 'blur(22px) saturate(160%)' } as never]} />
+        <View style={[StyleSheet.absoluteFill, { borderRadius: radius, backgroundColor: dark ? 'rgba(6,58,78,0.55)' : 'rgba(255,255,255,0.6)', backdropFilter: 'blur(22px) saturate(160%)', WebkitBackdropFilter: 'blur(22px) saturate(160%)', boxShadow: dark ? '0 10px 30px rgba(0,18,28,0.35)' : '0 8px 28px rgba(1,52,71,0.10)' } as never]} />
       ) : null}
       <View style={[StyleSheet.absoluteFill, { borderRadius: radius }]}>
         <LiquidGlass
@@ -30,7 +32,8 @@ export function LiquidGlassFill({ width, height, radius, displacement = 64, elas
           elasticity={elasticity}
           cornerRadius={radius}
           padding="0"
-          overLight={!dark}
+          // The library's overLight mode darkens the glass and adds a heavy black drop shadow; the frost already keeps it light.
+          overLight={false}
           mode="standard"
           style={{ position: 'absolute', top: '50%', left: '50%' }}
         >

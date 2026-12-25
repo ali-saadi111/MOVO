@@ -14,7 +14,7 @@ export function Wordmark({ size = 34 }: { size?: number }) {
         <Circle cx={20} cy={20} r={20} fill={t.scheme === 'dark' ? brand.mint : brand.navy} />
         <Path d="M10 27 L10 15 L20 23 L30 15 L30 27" stroke={t.scheme === 'dark' ? brand.navy : brand.mint} strokeWidth={4} fill="none" strokeLinecap="round" strokeLinejoin="round" />
       </Svg>
-      <Text variant="title2" display weight="700" style={{ fontSize: size * 0.82 }}>movo</Text>
+      <Text variant="title2" weight="700" style={{ fontSize: size * 0.82 }}>movo</Text>
     </View>
   );
 }

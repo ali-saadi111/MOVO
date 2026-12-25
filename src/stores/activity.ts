@@ -6,7 +6,7 @@ import { persistStorage } from './storage';
 /** Things the member has done in this session of the draft (bookings, orders, saves…). */
 export type MyBooking = { id: string; specialistId: string; serviceId: string; startsAt: string; where: 'home' | 'clinic'; payment: string; status: 'upcoming' | 'past' | 'cancelled' };
 export type MyOrder = { id: string; lines: { productId: string; qty: number }[]; totalCents: number; payment: string; placedAt: string; status: 'confirmed' | 'packed' | 'onTheWay' | 'delivered' };
-export type MyEvent = { eventId: string; code: string; spots: number };
+export type MyEvent = { eventId: string; code: string; spots: number; /** The event was full: on its waiting list, not going yet. */ waiting?: boolean };
 export type MyDonation = { campaignId: string; amountCents: number; at: string };
 
 type ActivityState = {
@@ -16,8 +16,13 @@ type ActivityState = {
   events: MyEvent[];
   donations: MyDonation[];
   readNotifications: string[];
+  /** Products to tell the member about when they are back in stock. */
+  backInStock: string[];
   toggleSaved: (placeId: string) => void;
+  toggleBackInStock: (productId: string) => void;
   addBooking: (b: MyBooking) => void;
+  /** Moves a booking to another time (and place) instead of making a second one. */
+  moveBooking: (id: string, patch: Pick<MyBooking, 'startsAt' | 'where' | 'serviceId'>) => void;
   cancelBooking: (id: string) => void;
   addOrder: (o: MyOrder) => void;
   joinEvent: (e: MyEvent) => void;
@@ -40,7 +45,10 @@ export const useActivity = create<ActivityState>()(
       events: [],
       donations: [],
       readNotifications: [],
+      backInStock: [],
       toggleSaved: (id) => set((s) => ({ saved: s.saved.includes(id) ? s.saved.filter((x) => x !== id) : [...s.saved, id] })),
+      toggleBackInStock: (id) => set((s) => ({ backInStock: s.backInStock.includes(id) ? s.backInStock.filter((x) => x !== id) : [...s.backInStock, id] })),
+      moveBooking: (id, patch) => set((s) => ({ bookings: s.bookings.map((b) => (b.id === id ? { ...b, ...patch } : b)) })),
       addBooking: (b) => set((s) => ({ bookings: [b, ...s.bookings] })),
       cancelBooking: (id) => set((s) => ({ bookings: s.bookings.map((b) => (b.id === id ? { ...b, status: 'cancelled' } : b)) })),
       addOrder: (o) => set((s) => ({ orders: [o, ...s.orders] })),

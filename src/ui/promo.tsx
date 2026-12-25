@@ -5,6 +5,7 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { continuous, layout, space, useTheme } from '@/theme';
 import { BannerBackdrop, BannerHeadline, type BrandTone } from './brandBanner';
+import { StretchDot } from './motion';
 import { Pressable } from './Pressable';
 import { Text } from './Text';
 
@@ -52,7 +53,7 @@ export function PromoCarousel({ slides, height: h0, compact }: { slides: PromoSl
         ))}
       </ScrollView>
       {compact ? null : <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 5, marginTop: space.sm }}>
-        {slides.map((s, n) => <View key={s.key} style={{ width: n === i ? 18 : 6, height: 6, borderRadius: 3, backgroundColor: n === i ? t.colors.textPrimary : t.colors.separator }} />)}
+        {slides.map((s, n) => <StretchDot key={s.key} on={n === i} color={t.colors.textPrimary} off={t.colors.fillStrong} />)}
       </View>}
     </Animated.View>
   );

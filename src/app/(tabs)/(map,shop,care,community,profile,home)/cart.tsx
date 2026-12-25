@@ -7,7 +7,7 @@ import { ltr } from '@/lib/rtl';
 import { useCart } from '@/stores/cart';
 import { useCartTotals } from '@/features/shop/cart';
 import { useSession } from '@/stores/session';
-import { layout, radii, space, springs } from '@/theme';
+import { layout, space, springs } from '@/theme';
 import { ArtImage, Button, Divider, EmptyState, IconButton, Pressable, Screen, StickyCTA, STICKY_CTA_SPACE, Stepper, SummaryRow, Text, go, useTabNav } from '@/ui';
 
 export default function Cart() {
@@ -35,9 +35,9 @@ export default function Cart() {
         <>
           {items.map((x) => (
             <Animated.View key={x.productId} layout={LinearTransition.springify().damping(springs.smooth.damping).stiffness(springs.smooth.stiffness)} exiting={FadeOut.duration(200)}>
-              <View style={{ flexDirection: 'row', gap: space.md, paddingHorizontal: layout.margin, paddingVertical: space.md }}>
-                <Pressable onPress={() => push(`/product/${x.productId}`)} style={{ width: 88 }} accessibilityLabel={loc(x.p.name)}>
-                  <ArtImage image={x.p.images[0]} aspect={1} tile radius={radii.thumb} />
+              <View style={{ flexDirection: 'row', gap: space.md, paddingHorizontal: layout.margin, paddingVertical: space.sm }}>
+                <Pressable onPress={() => push(`/product/${x.productId}`)} style={{ width: 96 }} accessibilityLabel={loc(x.p.name)}>
+                  <ArtImage image={x.p.images[0]} aspect={1} tile radius={22} />
                 </Pressable>
                 <View style={{ flex: 1, gap: space.xs }}>
                   <View style={{ flexDirection: 'row', gap: space.xs }}>
@@ -48,7 +48,7 @@ export default function Cart() {
                   <Stepper value={x.qty} label={tr('cart.qty', 'Quantity')} onChange={(n) => setQty(x.productId, n)} onRemoveLast={() => askRemove(x.productId)} />
                 </View>
               </View>
-              <Divider inset={layout.margin + 88 + space.md} />
+              <Divider inset={layout.margin + 96 + space.md} />
             </Animated.View>
           ))}
           <View style={{ paddingHorizontal: layout.margin, paddingTop: space.lg }}>

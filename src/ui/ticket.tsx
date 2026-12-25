@@ -1,7 +1,7 @@
-import { useId, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
-import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
+import Svg, { Rect } from 'react-native-svg';
 
 import { useT } from '@/i18n';
 import { ltr } from '@/lib/rtl';
@@ -9,6 +9,7 @@ import { layout, space, useTheme } from '@/theme';
 import { Icon } from './Icon';
 import type { IconName } from './symbols';
 import { Text } from './Text';
+import { useTone } from './tone';
 
 /** Small deterministic hash so the same booking always draws the same code. */
 function seeded(value: string) {
@@ -77,27 +78,6 @@ export function TicketField({ label, value, align = 'start', style }: { label: s
   );
 }
 
-/** Soft mint glow that sits behind confirmation screens. */
-export function GlowBackdrop({ height = 520 }: { height?: number }) {
-  const t = useTheme();
-  const dark = t.scheme === 'dark';
-  const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
-  return (
-    <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height }}>
-      <Svg width="100%" height="100%">
-        <Defs>
-          <RadialGradient id={`glow${uid}`} cx="50%" cy="28%" rx="75%" ry="55%">
-            <Stop offset="0" stopColor="#22D39C" stopOpacity={dark ? 0.38 : 0.42} />
-            <Stop offset="0.45" stopColor="#22D39C" stopOpacity={dark ? 0.14 : 0.16} />
-            <Stop offset="1" stopColor="#22D39C" stopOpacity={0} />
-          </RadialGradient>
-        </Defs>
-        <Rect width="100%" height="100%" fill={`url(#glow${uid})`} />
-      </Svg>
-    </View>
-  );
-}
-
 /** Apple Wallet-style stacked cards mark. */
 export function WalletGlyph() {
   const colors = ['#22D39C', '#F4B740', '#E5484D', '#3B82F6'];
@@ -120,12 +100,12 @@ export function TicketCard({ image, head, rows, pass, barcode, footer }: {
 }) {
   const t = useTheme();
   const tr = useT();
-  const notch = t.colors.bgGrouped;
+  const notch = t.fields[useTone()].bg;
   const enter = (i: number) => (t.reduceMotion ? undefined : FadeInDown.delay(380 + i * 80).springify().damping(20).stiffness(170));
   return (
-    <Animated.View entering={enter(0)} style={{ marginHorizontal: layout.margin, borderRadius: 28, backgroundColor: t.colors.bgElevated, overflow: 'hidden', boxShadow: '0 20px 44px rgba(1,52,71,0.14), 0 2px 6px rgba(1,52,71,0.06)' }}>
+    <Animated.View entering={enter(0)} style={{ marginHorizontal: layout.margin, borderRadius: 28, backgroundColor: t.colors.bgElevated, overflow: 'hidden' }}>
       {image ? <View style={{ padding: 10, paddingBottom: 0 }}>{image}</View> : null}
-      <View style={{ padding: space.lg, paddingBottom: space.md, backgroundColor: image ? undefined : t.colors.bgSelected }}>{head}</View>
+      <View style={{ padding: space.lg, paddingBottom: space.md }}>{head}</View>
       <Perforation notch={notch} />
       <View style={{ paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: space.md, gap: space.md }}>
         {rows.map(([a, b], i) => (
@@ -144,7 +124,7 @@ export function TicketCard({ image, head, rows, pass, barcode, footer }: {
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
               <Text variant="headline" weight="800" tabular>{ltr(pass.code)}</Text>
               <View style={{ paddingHorizontal: 8, height: 20, borderRadius: 10, backgroundColor: t.colors.blockMint, justifyContent: 'center' }}>
-                <Text variant="caption2" weight="800" style={{ color: t.colors.blockMintInk }}>{tr('done.confirmed', 'CONFIRMED')}</Text>
+                <Text variant="caption2" weight="800" style={{ color: t.colors.blockMintInk }}>{tr('done.confirmedShort', 'Confirmed')}</Text>
               </View>
             </View>
             <Text variant="caption1" color="textSecondary">{pass.label}</Text>

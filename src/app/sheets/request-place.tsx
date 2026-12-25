@@ -2,14 +2,14 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import type { PlaceCategory } from '@/data';
+import { PinDropMap } from '@/features/map/PinDropMap';
 import { FormSent } from '@/features/shell/FormSent';
 import { placeTypeLabel } from '@/features/labels';
 import { useT } from '@/i18n';
-import { layout, radii, space, useTheme } from '@/theme';
-import { Button, ChipWrap, Icon, Sheet, Text, TextField } from '@/ui';
+import { layout, space } from '@/theme';
+import { Button, ChipWrap, Sheet, Text, TextField } from '@/ui';
 
 export default function RequestPlace() {
-  const t = useTheme();
   const tr = useT();
   const [name, setName] = useState('');
   const [type, setType] = useState<PlaceCategory | null>(null);
@@ -26,10 +26,8 @@ export default function RequestPlace() {
         </View>
         <View style={{ gap: space.sm }}>
           <Text variant="subheadline" weight="600">{tr('request.pin', 'Where is it?')}</Text>
-          <View style={{ height: 140, borderRadius: radii.card, backgroundColor: t.colors.mapLand, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-            <Icon name="location.fill" size={30} color="tint" />
-            <Text variant="footnote" color="textSecondary" style={{ marginTop: 6 }}>{tr('request.pinHint', 'Drag the map to place the pin')}</Text>
-          </View>
+          <PinDropMap label={tr('request.pinHint', 'Drag the map to place the pin')} />
+          <Text variant="footnote" color="textSecondary">{tr('request.pinHint', 'Drag the map to place the pin')}</Text>
         </View>
       </View>
     </Sheet>

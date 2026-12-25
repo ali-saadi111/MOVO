@@ -1,13 +1,13 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Children, isValidElement, useEffect, useRef, useState, type ReactNode } from 'react';
 import { ScrollView, View, type ScrollViewInstance, type StyleProp, type ViewStyle } from 'react-native';
-import Animated, { FadeIn, FadeInDown, FadeOut, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeInDown, FadeOut, ZoomIn, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 
 import { useT } from '@/i18n';
 import { brand } from '@/theme/colors';
-import { continuous, space, useTheme } from '@/theme';
-import { go, Icon, Pressable, Text, useScreen, type IconName } from '@/ui';
+import { continuous, radii, space, useTheme } from '@/theme';
+import { go, Icon, Pop, Pressable, Text, useFillStyle, useScreen, type IconName } from '@/ui';
 
 /**
  * The starting pages as a real phone chat with Movo: a chat header with Movo's name,
@@ -26,6 +26,8 @@ export function useChatColors() {
   return {
     dark,
     screen: t.colors.bgPrimary,
+    /** The app's mint page field, behind Movo's name. */
+    field: t.fields.mint.bg,
     movoBg: dark ? '#0B4257' : '#EEF2F3',
     movoFg: dark ? '#F2F5F6' : brand.navy,
     meBg: dark ? MINT : brand.navy,
@@ -51,7 +53,7 @@ export function MovoAvatar({ size = 30, online }: { size?: number; online?: bool
           <Path d="M10 27 L10 15 L20 23 L30 15 L30 27" stroke={brand.navy} strokeWidth={5} fill="none" strokeLinecap="round" strokeLinejoin="round" />
         </Svg>
       </View>
-      {online ? <View style={{ position: 'absolute', end: -1, bottom: -1, width: size * 0.3, height: size * 0.3, borderRadius: size, backgroundColor: MINT_DEEP, borderWidth: 2, borderColor: c.screen }} /> : null}
+      {online ? <View style={{ position: 'absolute', end: -1, bottom: -1, width: size * 0.3, height: size * 0.3, borderRadius: size, backgroundColor: MINT_DEEP, borderWidth: 2, borderColor: c.field }} /> : null}
     </View>
   );
 }
@@ -71,25 +73,28 @@ export function ChatHeader({ step, total, back = true, right, onBack }: { step?:
   useEffect(() => { if (hasStep) fill.value = withTiming(step / total, { duration: t.reduceMotion ? 0 : 500 }); }, [hasStep, step, total, fill, t.reduceMotion]);
   const fillStyle = useAnimatedStyle(() => ({ width: `${fill.value * 100}%` }));
   return (
-    <View style={{ paddingTop: insets.top + 4, backgroundColor: c.screen }}>
-      <View style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingStart: back ? space.xxs : scr.gutter, paddingEnd: space.xxs }}>
+    <View style={{ paddingTop: insets.top + 4, backgroundColor: c.field }}>
+      <View style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingStart: back ? space.sm : scr.gutter, paddingEnd: space.xxs }}>
         {back ? (
-          <Pressable onPress={onBack ?? go.back} accessibilityRole="button" accessibilityLabel={tr('nav.back', 'Back')} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-            <Icon name="chevron.left" size={20} weight="semibold" color={{ raw: c.accent }} mirrorInRTL />
+          <Pressable onPress={onBack ?? go.back} accessibilityRole="button" accessibilityLabel={tr('nav.back', 'Back')} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: t.colors.bgElevated, alignItems: 'center', justifyContent: 'center' }}>
+            <Icon name="chevron.left" size={20} weight="bold" color="textPrimary" mirrorInRTL />
           </Pressable>
         ) : null}
         <MovoAvatar size={38} online />
         <View style={{ flex: 1, marginStart: 4 }}>
-          <Text variant="headline" weight="700">Movo</Text>
-          <Text variant="caption1" style={{ color: c.muted }} accessibilityLabel={hasStep ? tr('onb.step', 'Step {{n}} of {{total}}', { n: step, total }) : undefined}>
+          <Text variant="headline" weight="800">Movo</Text>
+          <Text variant="footnote" accessibilityLabel={hasStep ? tr('onb.step', 'Step {{n}} of {{total}}', { n: step, total }) : undefined}>
             {hasStep ? tr('onb.chat.stepOf', 'Step {{n}} of {{total}} · about a minute', { n: step, total }) : tr('onb.chat.online', 'Your accessibility guide')}
           </Text>
         </View>
         {right}
       </View>
-      <View style={{ height: 2, backgroundColor: c.trayLine }} accessibilityRole={hasStep ? 'progressbar' : undefined} accessibilityValue={hasStep ? { min: 0, max: total, now: step } : undefined}>
-        {hasStep ? <Animated.View style={[{ height: 2, backgroundColor: MINT_DEEP, borderRadius: 1 }, fillStyle]} /> : null}
-      </View>
+      {hasStep ? (
+        <View style={{ height: 6, marginTop: space.xs, marginHorizontal: scr.gutter, borderRadius: 3, overflow: 'hidden', backgroundColor: c.dark ? 'rgba(255,255,255,0.16)' : 'rgba(1,52,71,0.14)' }} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: total, now: step }}>
+          <Animated.View style={[{ height: 6, backgroundColor: c.dark ? MINT : brand.navy, borderRadius: 3 }, fillStyle]} />
+        </View>
+      ) : null}
+      <View style={{ height: radii.sheet, marginTop: space.sm, borderTopStartRadius: radii.sheet, borderTopEndRadius: radii.sheet, ...continuous, backgroundColor: c.screen }} />
     </View>
   );
 }
@@ -246,7 +251,7 @@ export function ReplyTray({ label, children, footer, delay = 0 }: { label?: stri
     <Animated.View entering={t.reduceMotion ? undefined : FadeInDown.delay(delay).springify().damping(26).stiffness(180)}
       style={{ backgroundColor: c.tray, borderTopWidth: 1, borderTopColor: c.trayLine, borderTopStartRadius: 28, borderTopEndRadius: 28, ...continuous, paddingTop: space.sm, paddingHorizontal: scr.gutter, paddingBottom: Math.max(insets.bottom, space.md), gap: space.sm }}>
       <View style={{ alignSelf: 'center', width: 36, height: 4, borderRadius: 2, backgroundColor: c.optionLine }} />
-      {label ? <Text variant="caption1" weight="700" style={{ color: c.muted, textTransform: 'uppercase', letterSpacing: 0.6 }}>{label}</Text> : null}
+      {label ? <Text variant="footnote" weight="700" style={{ color: c.muted }}>{label}</Text> : null}
       {children}
       {footer}
     </Animated.View>
@@ -256,18 +261,22 @@ export function ReplyTray({ label, children, footer, delay = 0 }: { label?: stri
 /** A full-width answer row in the tray: icon tile, title, a short line, and a radio. */
 export function ReplyRow({ icon, title, sub, selected, onPress }: { icon: IconName; title: string; sub?: string; selected: boolean; onPress: () => void }) {
   const c = useChatColors();
+  const row = useFillStyle(selected, c.option, c.tile, [c.optionLine, MINT_DEEP]);
+  const tile = useFillStyle(selected, c.tile, MINT);
   return (
-    <Pressable onPress={onPress} accessibilityRole="radio" accessibilityState={{ selected }} accessibilityLabel={sub ? `${title}, ${sub}` : title}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 64, paddingHorizontal: space.sm, borderRadius: 18, ...continuous, borderWidth: 1.5, borderColor: selected ? MINT_DEEP : c.optionLine, backgroundColor: selected ? c.tile : c.option }}>
-      <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: selected ? MINT : c.tile, alignItems: 'center', justifyContent: 'center' }}>
-        <Icon name={icon} size={20} color={{ raw: selected ? brand.navy : c.tileFg }} />
-      </View>
+    <Pressable onPress={onPress} feedback="scale" accessibilityRole="radio" accessibilityState={{ selected }} accessibilityLabel={sub ? `${title}, ${sub}` : title}
+      style={[{ flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 64, paddingHorizontal: space.sm, borderRadius: 18, ...continuous, borderWidth: 1.5 }, row]}>
+      <Pop trigger={selected} scale={selected ? 1.16 : 1}>
+        <Animated.View style={[{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' }, tile]}>
+          <Icon name={icon} size={20} color={{ raw: selected ? brand.navy : c.tileFg }} />
+        </Animated.View>
+      </Pop>
       <View style={{ flex: 1 }}>
         <Text variant="headline" weight="700">{title}</Text>
         {sub ? <Text variant="footnote" style={{ color: c.muted }}>{sub}</Text> : null}
       </View>
       <View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: selected ? 0 : 2, borderColor: c.optionLine, backgroundColor: selected ? MINT_DEEP : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
-        {selected ? <Icon name="checkmark" size={13} weight="bold" color={{ raw: '#FFFFFF' }} /> : null}
+        {selected ? <Animated.View entering={ZoomIn.springify().damping(14).stiffness(220)}><Icon name="checkmark" size={13} weight="bold" color={{ raw: '#FFFFFF' }} /></Animated.View> : null}
       </View>
     </Pressable>
   );
@@ -276,16 +285,24 @@ export function ReplyRow({ icon, title, sub, selected, onPress }: { icon: IconNa
 /** A quick-reply chip in the tray. Selected chips fill mint. */
 export function ReplyChip({ icon, label, selected, onPress, multi, grid }: { icon?: IconName; label: string; selected: boolean; onPress: () => void; multi?: boolean; grid?: boolean }) {
   const c = useChatColors();
+  const fill = useFillStyle(selected, c.option, MINT, [c.optionLine, MINT_DEEP]);
   return (
-    <Pressable onPress={onPress} accessibilityRole={multi ? 'checkbox' : 'radio'} accessibilityState={multi ? { checked: selected } : { selected }} accessibilityLabel={label}
-      style={{ ...(grid ? { flexGrow: 1, flexBasis: '45%' } : null), minHeight: 46, flexDirection: 'row', alignItems: 'center', gap: 6, paddingStart: icon ? 10 : space.md, paddingEnd: space.md, borderRadius: 22, borderWidth: 1.5, borderColor: selected ? MINT_DEEP : c.optionLine, backgroundColor: selected ? MINT : c.option }}>
-      {icon ? <Icon name={selected ? 'checkmark' : icon} size={17} weight={selected ? 'bold' : 'regular'} color={{ raw: selected ? brand.navy : c.tileFg }} /> : null}
+    <Pressable onPress={onPress} feedback="scale" accessibilityRole={multi ? 'checkbox' : 'radio'} accessibilityState={multi ? { checked: selected } : { selected }} accessibilityLabel={label}
+      style={[{ ...(grid ? { flexGrow: 1, flexBasis: '45%' } : null), minHeight: 46, flexDirection: 'row', alignItems: 'center', gap: 6, paddingStart: icon ? 10 : space.md, paddingEnd: space.md, borderRadius: 22, borderWidth: 1.5 }, fill]}>
+      {icon ? <Pop trigger={selected}><Icon name={selected ? 'checkmark' : icon} size={17} weight={selected ? 'bold' : 'regular'} color={{ raw: selected ? brand.navy : c.tileFg }} /></Pop> : null}
       <Text variant="subheadline" weight="700" numberOfLines={2} style={{ flexShrink: 1, color: selected ? brand.navy : undefined }}>{label}</Text>
     </Pressable>
   );
 }
 
-/** Chips that wrap, in the tray. */
+/** Chips that wrap, in the tray. In a two-column grid, an odd last chip keeps its column's width instead of stretching across the row. */
 export function ReplyChips({ children, role = 'list' }: { children: ReactNode; role?: 'list' | 'radiogroup' }) {
-  return <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs }} accessibilityRole={role}>{children}</View>;
+  const items = Children.toArray(children);
+  const grid = items.some((ch) => isValidElement<{ grid?: boolean }>(ch) && ch.props.grid);
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs }} accessibilityRole={role}>
+      {children}
+      {grid && items.length % 2 === 1 ? <View pointerEvents="none" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ flexGrow: 1, flexBasis: '45%' }} /> : null}
+    </View>
+  );
 }

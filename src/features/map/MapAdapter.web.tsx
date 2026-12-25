@@ -27,7 +27,7 @@ const regionFor = (m: mapboxgl.Map): Region => {
  */
 /** The browser mockup can't reach map tiles, so it uses a static snapshot. */
 export function MapAdapter(props: MapAdapterProps) {
-  return process.env.EXPO_PUBLIC_MAP_STATIC === '1' ? <MapStatic {...props} /> : <MapLive {...props} />;
+  return process.env.EXPO_PUBLIC_MAP_STATIC === '1' || !MAPBOX_TOKEN ? <MapStatic {...props} /> : <MapLive {...props} />;
 }
 
 function MapLive({ places, selectedId, onSelect, bottomPadding, topPadding, focus, showUser }: MapAdapterProps) {
@@ -87,7 +87,7 @@ function MapLive({ places, selectedId, onSelect, bottomPadding, topPadding, focu
           </View>
         </MapMarker>
       ) : null}
-      {map ? items.map((it) => {
+      {map ? items.map((it, i) => {
         if (it.kind === 'cluster') {
           return (
             <MapMarker key={`c${it.id}`} map={map} lng={it.lng} lat={it.lat} width={44} height={44} footX={22} footY={22} z={1}>
@@ -102,7 +102,7 @@ function MapLive({ places, selectedId, onSelect, bottomPadding, topPadding, focu
         return (
           <MapMarker key={pl.id} map={map} lng={pl.lng} lat={pl.lat} width={48} height={64} footX={24} footY={54} z={pl.id === selectedId ? 10 : 1}>
             <Pressable feedback="none" onPress={() => onSelect(pl.id)} accessibilityRole="button" accessibilityLabel={pl.name.en} style={{ width: 48, height: 64 }}>
-              <MapPin level={pl.rating.level} selected={pl.id === selectedId} />
+              <MapPin level={pl.rating.level} selected={pl.id === selectedId} index={i} />
             </Pressable>
           </MapMarker>
         );

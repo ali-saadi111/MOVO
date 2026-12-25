@@ -4,7 +4,7 @@ export const space = { xxs: 4, xs: 8, sm: 12, md: 16, lg: 20, xl: 24, xxl: 32, x
 export const layout = {
   margin: 16,
   marginWide: 20,
-  sectionGap: 32,
+  sectionGap: 28,
   headerToContent: 12,
   siblingGap: 12,
   cardPadding: 16,
@@ -14,7 +14,7 @@ export const layout = {
   rowWithSubtitle: 64,
   target: 48,
   barTarget: 44,
-  tileIcon: 30,
+  tileIcon: 42,
   stickyCTAHeight: 52,
   gridGutter: 12,
 } as const;

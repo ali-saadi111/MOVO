@@ -14,6 +14,7 @@ import { PageIndicator } from './basics';
 import { Icon } from './Icon';
 import { IconButton } from './IconButton';
 import { Section } from './lists';
+import { Breathe, GrowBar, useFillStyle } from './motion';
 import { Pressable } from './Pressable';
 import { Text } from './Text';
 import { edges } from '@/lib/rtl';
@@ -53,17 +54,18 @@ export function PaymentMethodPicker({ value, onChange, allowCash = true, cashLab
 
 function PayRow({ method, title, subtitle, selected, onPress }: { method: PayMethod; title: string; subtitle: string; selected: boolean; onPress: () => void }) {
   const t = useTheme();
+  const dot = useFillStyle(selected, 'rgba(34,211,156,0)', t.colors.accent, [t.colors.separator, t.colors.accent]);
   return (
     <Pressable feedback="highlight" onPress={() => { haptic.selection(); onPress(); }} accessibilityRole="radio" accessibilityState={{ checked: selected }} accessibilityLabel={`${title}, ${subtitle}`}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: layout.rowWithSubtitle, paddingHorizontal: space.md, paddingVertical: space.xs }}>
-        <PayLogo method={method} />
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 68, paddingHorizontal: layout.margin, paddingVertical: space.xs }}>
+        <PayLogo method={method} size={layout.tileIcon} />
         <View style={{ flex: 1, gap: 2 }}>
-          <Text variant="body">{title}</Text>
+          <Text variant="callout" weight="600">{title}</Text>
           <Text variant="footnote" color="textSecondary">{subtitle}</Text>
         </View>
-        <View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: selected ? 0 : 1.5, borderColor: t.colors.separator, backgroundColor: selected ? t.colors.accent : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
+        <Animated.View style={[{ width: 24, height: 24, borderRadius: 12, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' }, dot]}>
           {selected ? <Animated.View entering={ZoomIn.springify().damping(15).stiffness(200)}><Icon name="checkmark" size={12} weight="bold" color={{ raw: '#013447' }} /></Animated.View> : null}
-        </View>
+        </Animated.View>
       </View>
     </Pressable>
   );
@@ -94,14 +96,14 @@ export function DayStrip({ value, onChange, days = 30 }: { value: string; onChan
   const pill = useAnimatedStyle(() => ({ transform: [{ translateX: (t.rtl ? -1 : 1) * x.value * (DAY_W + DAY_GAP) }, { scaleY: squish.value }] }));
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: layout.margin, gap: DAY_GAP, paddingVertical: 4 }}>
-      <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 4, ...edges(t.rtl, { start: layout.margin }), width: DAY_W, height: 84, borderRadius: 30, backgroundColor: t.colors.buttonPrimaryBg, boxShadow: '0 8px 18px rgba(1,52,71,0.25)' }, pill]} />
+      <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 4, ...edges(t.rtl, { start: layout.margin }), width: DAY_W, height: 84, borderRadius: 24, ...continuous, backgroundColor: t.colors.buttonPrimaryBg }, pill]} />
       {list.map((d, i) => {
         const iso = d.toISOString();
         const sel = i === index;
         const weekend = d.getDay() === 0;
         return (
           <Pressable key={iso} feedback="scale" onPress={() => { haptic.selection(); onChange(iso); }} accessibilityRole="button" accessibilityState={{ selected: sel }} accessibilityLabel={new Intl.DateTimeFormat(loc, { weekday: 'long', day: 'numeric', month: 'long' }).format(d)}
-            style={{ width: DAY_W, height: 84, borderRadius: 30, alignItems: 'center', justifyContent: 'center', gap: 2, backgroundColor: sel ? 'transparent' : t.colors.bgElevated }}>
+            style={{ width: DAY_W, height: 84, borderRadius: 24, ...continuous, alignItems: 'center', justifyContent: 'center', gap: 2, backgroundColor: sel ? 'transparent' : t.colors.fill }}>
             <Text variant="caption1" weight="700" style={{ color: sel ? t.colors.buttonPrimaryFg : t.colors.textSecondary, opacity: sel ? 0.8 : 1 }} maxFontSizeMultiplier={1.3}>{new Intl.DateTimeFormat(loc, { weekday: 'short' }).format(d)}</Text>
             <Text tabular style={{ fontSize: 24, lineHeight: 28, fontWeight: '800', color: sel ? t.colors.buttonPrimaryFg : t.colors.textPrimary }} maxFontSizeMultiplier={1.3}>{d.getDate()}</Text>
             <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: weekend ? 'transparent' : sel ? t.colors.accent : t.colors.fillStrong }} />
@@ -122,7 +124,7 @@ function SlotChip({ label, a11y, taken, sel, index, onPress, compact }: { label:
   return (
     <Animated.View entering={t.reduceMotion ? undefined : ZoomIn.delay(index * 35).springify().damping(14).stiffness(220)} style={[{ width: compact ? '23.2%' : '31.5%' }, style]}>
       <Pressable disabled={taken} onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: sel, disabled: taken }} accessibilityLabel={a11y}
-        style={{ minHeight: compact ? 44 : 52, borderRadius: radii.capsule, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: compact ? 3 : 6, backgroundColor: sel ? t.colors.accent : taken ? 'transparent' : t.colors.bgElevated, borderWidth: taken ? 1.5 : 0, borderStyle: 'dashed', borderColor: t.colors.separator }}>
+        style={{ minHeight: compact ? 44 : 52, borderRadius: radii.capsule, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: compact ? 3 : 6, backgroundColor: sel ? t.colors.accent : taken ? 'transparent' : t.colors.fill, borderWidth: taken ? 1.5 : 0, borderStyle: 'dashed', borderColor: t.colors.separator }}>
         {sel && !compact ? <Animated.View entering={t.reduceMotion ? undefined : ZoomIn.springify().damping(12)}><Icon name="checkmark" size={14} weight="bold" color={{ raw: '#013447' }} /></Animated.View> : null}
         <Text variant="callout" tabular weight={sel ? '800' : '600'} style={{ color: sel ? '#013447' : taken ? t.colors.textTertiary : t.colors.textPrimary, textDecorationLine: taken ? 'line-through' : 'none' }}>{label}</Text>
       </Pressable>
@@ -144,17 +146,27 @@ export function TimeSlotGrid({ slots, value, onChange, compact }: { slots: Slot[
   );
 }
 
+/** An order's steps. The line runs down to where the order is now, and that step breathes. */
 export function OrderTimeline({ steps }: { steps: { title: string; at?: string; done: boolean; current?: boolean; extra?: React.ReactNode }[] }) {
   const t = useTheme();
+  const now = steps.reduce((n, s, i) => (s.done ? i : n), 0);
   return (
     <View style={{ paddingHorizontal: layout.margin }}>
       {steps.map((s, i) => (
         <View key={s.title} style={{ flexDirection: 'row', gap: space.md }}>
           <View style={{ alignItems: 'center', width: 24 }}>
-            <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: s.done ? t.colors.accent : t.colors.fill, alignItems: 'center', justifyContent: 'center', borderWidth: s.current ? 2 : 0, borderColor: t.colors.accent }}>
-              {s.done ? <Icon name="checkmark" size={12} weight="bold" color={{ raw: '#013447' }} /> : null}
-            </View>
-            {i < steps.length - 1 ? <View style={{ width: 2, flex: 1, minHeight: 28, backgroundColor: steps[i + 1].done ? t.colors.accent : t.colors.fill, marginVertical: 2 }} /> : null}
+            <Breathe active={i === now && now < steps.length - 1} style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: t.colors.fill, alignItems: 'center', justifyContent: 'center', borderWidth: s.current ? 2 : 0, borderColor: t.colors.accent }}>
+              {s.done ? (
+                <Animated.View entering={ZoomIn.delay(200 + i * 220).springify().damping(13).stiffness(200)} style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: t.colors.accent, alignItems: 'center', justifyContent: 'center' }}>
+                  <Icon name="checkmark" size={12} weight="bold" color={{ raw: '#013447' }} />
+                </Animated.View>
+              ) : null}
+            </Breathe>
+            {i < steps.length - 1 ? (
+              <View style={{ width: 2, flex: 1, minHeight: 28, backgroundColor: t.colors.fill, marginVertical: 2 }}>
+                <GrowBar vertical value={steps[i + 1].done ? 1 : 0} delay={280 + i * 220} style={{ width: 2, backgroundColor: t.colors.accent }} />
+              </View>
+            ) : null}
           </View>
           <View style={{ flex: 1, paddingBottom: space.lg, gap: 2 }}>
             <Text variant="headline" color={s.done || s.current ? 'textPrimary' : 'textSecondary'}>{s.title}</Text>
@@ -168,8 +180,9 @@ export function OrderTimeline({ steps }: { steps: { title: string; at?: string; 
 }
 
 /** Full-width 1:1 pager with dots, a visible "1 of 4" and previous/next buttons. */
-export function ImagePager({ images, onOpen, aspect = 1, overlayDots }: { images: ImageRef[]; onOpen?: (i: number) => void; aspect?: number; /** Dots sit on the photo, this far from its bottom edge; no arrows row. */ overlayDots?: number }) {
-  const { width } = useWindowDimensions();
+export function ImagePager({ images, onOpen, aspect = 1, overlayDots, width: w }: { images: ImageRef[]; onOpen?: (i: number) => void; aspect?: number; /** Page width; the window's by default. */ width?: number; /** Dots sit on the photo, this far from its bottom edge; no arrows row. */ overlayDots?: number }) {
+  const { width: win } = useWindowDimensions();
+  const width = w ?? win;
   const tr = useT();
   const [index, setIndex] = useState(0);
   const list = useRef<FlatList<ImageRef>>(null);

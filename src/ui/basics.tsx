@@ -5,11 +5,12 @@ import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withSequence, w
 import { continuous, durations, layout, radii, space, useTheme } from '@/theme';
 import { Icon } from './Icon';
 import { Pressable } from './Pressable';
+import type { IconName } from './symbols';
 import { Text } from './Text';
 
 export function Divider({ inset = 0, style }: { inset?: number; style?: StyleProp<ViewStyle> }) {
   const t = useTheme();
-  return <View style={[{ height: StyleSheet.hairlineWidth, backgroundColor: t.colors.separator, marginStart: inset }, style]} />;
+  return <View style={[{ height: StyleSheet.hairlineWidth, backgroundColor: t.colors.separator, marginStart: inset, marginEnd: inset ? layout.margin : 0 }, style]} />;
 }
 
 export function Spacer({ size = space.md }: { size?: number }) {
@@ -30,23 +31,23 @@ export function Skeleton({ shape = 'rect', width = '100%', height = 16, radius, 
 }
 
 /** The small bordered arrow circle that ends a section header, as in the reference. */
-function ArrowCircle() {
+function ArrowCircle({ icon = 'arrow.right' }: { icon?: IconName }) {
   const t = useTheme();
   return (
-    <View style={{ width: 30, height: 30, borderRadius: 15, borderWidth: 1, borderColor: t.colors.separator, alignItems: 'center', justifyContent: 'center' }}>
-      <Icon name="arrow.right" size={13} weight="semibold" color="textPrimary" mirrorInRTL />
+    <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: t.colors.fill, alignItems: 'center', justifyContent: 'center' }}>
+      <Icon name={icon} size={13} weight="semibold" color="textPrimary" mirrorInRTL />
     </View>
   );
 }
 
-export function SectionHeader({ title, actionLabel, onAction, size = 'title3', style }: { title: string; actionLabel?: string; onAction?: () => void; size?: 'title2' | 'title3'; style?: StyleProp<ViewStyle> }) {
+export function SectionHeader({ title, actionLabel, actionIcon, onAction, size = 'title3', style }: { title: string; actionLabel?: string; actionIcon?: IconName; onAction?: () => void; size?: 'title2' | 'title3'; style?: StyleProp<ViewStyle> }) {
   return (
     <View style={[{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: layout.headerToContent, paddingHorizontal: layout.margin, minHeight: 32 }, style]}>
       <Text variant={size} weight="800" accessibilityRole="header" style={{ flexShrink: 1, letterSpacing: -0.3 }}>{title}</Text>
       {actionLabel ? (
-        <Pressable onPress={onAction} accessibilityRole="button" accessibilityLabel={actionLabel} hitSlop={10} style={{ minHeight: layout.target, flexDirection: 'row', alignItems: 'center', gap: 8, paddingStart: space.sm }}>
+        <Pressable onPress={onAction} accessibilityRole="button" accessibilityLabel={actionLabel} hitSlop={10} style={{ minHeight: 32, flexDirection: 'row', alignItems: 'center', gap: 8, paddingStart: space.sm }}>
           <Text variant="subheadline" weight="600" color="textSecondary">{actionLabel}</Text>
-          <ArrowCircle />
+          <ArrowCircle icon={actionIcon} />
         </Pressable>
       ) : null}
     </View>

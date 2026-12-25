@@ -20,7 +20,7 @@ export default function NotificationSettings() {
     { k: 'news', icon: 'sparkles', title: tr('settings.nNews', 'Movo news') },
   ];
   return (
-    <Screen title={tr('settings.notifications', 'Notifications')} variant="detail" grouped>
+    <Screen title={tr('settings.notifications', 'Notifications')} variant="detail">
       <Section header={tr('settings.checkIn', 'How often we check in')}>
         {opts.map((o) => <ListRow key={o.k} title={o.title} subtitle={o.sub} trailing={{ type: 'check', on: s.checkIn === o.k }} onPress={() => s.set({ checkIn: o.k })} />)}
       </Section>

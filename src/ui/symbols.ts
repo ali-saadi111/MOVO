@@ -168,6 +168,15 @@ export const SYMBOLS = {
   'heart.text.square.fill': 'monitor_heart',
   'house.and.flag.fill': 'home_health',
   'globe.americas.fill': 'language',
+  'car.side.fill': 'airport_shuttle',
+  'hourglass': 'hourglass_bottom',
+  'flag.fill': 'flag',
+  'scooter': 'electric_scooter',
+  'chair.fill': 'chair',
+  'checkmark.shield.fill': 'verified_user',
+  'square.and.arrow.up.fill': 'ios_share',
+  'person.2.circle.fill': 'group',
+  'record.circle': 'radio_button_checked',
 } as const satisfies Record<string, AndroidSymbol>;
 
 export type IconName = keyof typeof SYMBOLS & SFSymbol;

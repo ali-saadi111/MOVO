@@ -1,8 +1,8 @@
 import { Redirect } from 'expo-router';
 import { TabList, TabSlot, TabTrigger, Tabs, type TabTriggerSlotProps } from 'expo-router/ui';
-import { forwardRef, useEffect, useState } from 'react';
+import { forwardRef, useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withSequence, withSpring } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useT } from '@/i18n';
@@ -62,14 +62,25 @@ const TabButton = forwardRef<View, TabTriggerSlotProps & { label: string; glyph:
   const dark = t.scheme === 'dark';
   const on = useSharedValue(isFocused ? 1 : 0);
   const bump = useSharedValue(1);
+  // Each icon has its own small move when you choose it: the pin hops, the bag swings, the heart beats, people sway.
+  const hop = useSharedValue(0);
+  const was = useRef(!!isFocused);
   useEffect(() => {
     on.value = withSpring(isFocused ? 1 : 0, t.reduceMotion ? springs.smooth : springs.bouncy);
-  }, [isFocused, on, t.reduceMotion]);
+    if (isFocused && !was.current && !t.reduceMotion) hop.value = withSequence(withTiming(1, { duration: 120 }), withTiming(-0.6, { duration: 130 }), withSpring(0, springs.bouncy));
+    was.current = !!isFocused;
+  }, [isFocused, on, hop, t.reduceMotion]);
   useEffect(() => {
     if (badge && !t.reduceMotion) bump.value = withSequence(withSpring(1.35, springs.snappy), withSpring(1, springs.bouncy));
   }, [badge, bump, t.reduceMotion]);
   const pill = useAnimatedStyle(() => ({ opacity: on.value, transform: [{ scaleX: 0.6 + on.value * 0.4 }, { scaleY: 0.8 + on.value * 0.2 }] }));
   const lift = useAnimatedStyle(() => ({ transform: [{ translateY: -on.value * 1 }, { scale: 1 + on.value * 0.06 }] }));
+  const own = useAnimatedStyle(() => {
+    const v = hop.value;
+    if (glyph === 'care') return { transform: [{ scale: 1 + v * 0.24 }] };
+    if (glyph === 'shop' || glyph === 'community') return { transform: [{ rotate: `${v * 13}deg` }] };
+    return { transform: [{ translateY: -v * 6 }] };
+  });
   const badgeStyle = useAnimatedStyle(() => ({ transform: [{ scale: bump.value }] }));
   const ink = dark ? (isFocused ? '#3CF2B8' : 'rgba(255,255,255,0.74)') : '#000000';
   const fill = dark ? 'rgba(60,242,184,0.28)' : '#3CE0AA';
@@ -77,7 +88,7 @@ const TabButton = forwardRef<View, TabTriggerSlotProps & { label: string; glyph:
     <Pressable ref={ref as never} {...props} feedback="scale" accessibilityRole="tab" accessibilityLabel={badge ? `${label}, ${badge}` : label} accessibilityState={{ selected: isFocused }} style={{ flex: 1, height: '100%', alignItems: 'center', justifyContent: 'center' }}>
       <Animated.View style={[{ position: 'absolute', top: 0, bottom: 0, left: 1, right: 1, borderRadius: 999, backgroundColor: dark ? 'rgba(255,255,255,0.13)' : 'rgba(255,255,255,0.78)', boxShadow: dark ? 'inset 0 1px 0 rgba(255,255,255,0.18)' : '0 2px 10px rgba(1,52,71,0.10), inset 0 1px 0 #FFFFFF' }, pill]} />
       <Animated.View style={[{ alignItems: 'center', gap: 2 }, lift]}>
-        <TabIcon name={glyph} on={!!isFocused} ink={ink} fill={fill} size={narrow ? 22 : 24} />
+        <Animated.View style={own}><TabIcon name={glyph} on={!!isFocused} ink={ink} fill={fill} size={narrow ? 22 : 24} /></Animated.View>
         <Text variant="caption2" weight={isFocused ? '700' : '500'} numberOfLines={1} maxFontSizeMultiplier={1.2} style={{ color: ink, fontSize: narrow ? 9.5 : 10.5, letterSpacing: narrow ? -0.1 : 0.1 }}>{label}</Text>
       </Animated.View>
       {badge ? (

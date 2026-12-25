@@ -36,7 +36,8 @@ export const Icon = memo(function Icon({ name, size = 17, weight = 'regular', re
   const symbolWeight = solid ? { ios: weight, android: heavy ? FILLED_BOLD : FILLED_REGULAR } : weight;
   return (
     <SymbolView
-      key={effectKey}
+      // A mounted symbol keeps its first font on web, so going from outline to filled needs a new one.
+      key={`${effectKey ?? ''}-${solid}-${heavy}`}
       name={{ ios: name, android: SYMBOLS[name], web: SYMBOLS[name] }}
       size={size}
       weight={symbolWeight}

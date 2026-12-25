@@ -83,7 +83,7 @@ export default function OnboardingChat() {
   const pickedMoves = MOVES.filter((m) => moves.includes(m)).map((m) => mobilityLabel(tr, m));
   const relLabel = (r: string) => tr(`rel.${r.toLowerCase()}`, r);
   const personSummary = [name.trim(), rel ? relLabel(rel) : null, ...PERSON_MOVES.filter((m) => pMoves.includes(m)).map((m) => mobilityLabel(tr, m))].filter(Boolean).join(' · ');
-  const label = (s: string) => <Text variant="caption1" weight="700" style={{ color: c.muted, textTransform: 'uppercase', letterSpacing: 0.6 }}>{s}</Text>;
+  const label = (s: string) => <Text variant="footnote" weight="700" style={{ color: c.muted }}>{s}</Text>;
 
   return (
     <View style={{ flex: 1, backgroundColor: c.screen }}>

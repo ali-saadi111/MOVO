@@ -60,10 +60,10 @@ export function MapStatic({ places, selectedId, onSelect, bottomPadding, topPadd
             <View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: '#0A84FF', borderWidth: 3, borderColor: '#fff' }} />
           </View>
         ) : null}
-        {pins.map((p) => (
+        {pins.map((p, i) => (
           <Pressable key={p.id} feedback="none" onPress={() => onSelect(p.id)} accessibilityRole="button" accessibilityLabel={p.name.en}
             style={{ position: 'absolute', left: ix(p.lng) - 24, top: iy(p.lat) - 54, width: 48, height: 64, zIndex: p.id === selectedId ? 10 : 1 }}>
-            <MapPin level={p.rating.level} selected={p.id === selectedId} />
+            <MapPin level={p.rating.level} selected={p.id === selectedId} index={i} />
           </Pressable>
         ))}
       </View>

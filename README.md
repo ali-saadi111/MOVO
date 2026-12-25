@@ -6,6 +6,18 @@ The first draft of Movo's iOS app, built from `movo-ios-frontend-draft-prompt.md
 - **Languages:** English and Arabic (RTL).
 - **Appearance:** light, dark, high contrast, Reduce Motion and Dynamic Type.
 
+## The current design: colour fields (2026-12-25)
+
+Every page is built the same way, so the app reads as one product:
+
+- **A colour field** on top, in the section's colour: sky for the map, places and rides, peach for the shop, lilac for care, butter for community, mint for profile and settings. A page keeps its colour whichever tab it was opened from (`src/ui/tone.tsx`, colours in `lightFields` / `darkFields` in `src/theme/colors.ts`).
+- **The title** in the campaign lettering from the Movo banners (Noto Sans Black Italic, upright Noto Sans Arabic Black in Arabic), and under it the one thing that matters most on that page: the next session, the ticket, the product photo, the search field (`lead` on `Screen`).
+- **A white sheet** with everything else as open rows and hairlines (`PageSheet`, `Section`, `ListRow`). No cards inside cards.
+- Dark mode uses deep versions of the same colours and puts the bright colour in the lettering. No brown.
+- Pages with a real photo or map on top (place, Mobility, a ride) use `variant="hero"` with `<PageSheet over>`.
+
+The sections below record earlier passes; where they disagree with this one, this one wins.
+
 ## The restyle
 
 The second pass follows ali's inspiration board, adapted to Movo's colours and subject:
@@ -85,7 +97,7 @@ Open it from **Profile › Developer menu**. Its switches drive every state the 
 | `src/theme` | Colour tokens (light, dark and high contrast), type scale, spacing, radii and spring presets. |
 | `src/art` | Drawn SVG art for products, places, events and campaigns. |
 | `src/data` | Zod models, fixtures (60 places, 140 products, 12 specialists, events and campaigns) and mock repositories with injected latency, errors and empty or offline states. |
-| `src/i18n/locales` | `en.json` (606 strings, extracted by `tools/extract-strings.mjs`) and `ar.json`. |
+| `src/i18n/locales` | `en.json` (928 strings, extracted by `tools/extract-strings.mjs`) and `ar.json`. |
 | `qa/shots` | 48 screenshots from the web preview at iPhone 16 Pro size. |
 | `tools` | Screenshot scripts (`shoot.mjs`, `shoot-all.sh` with `qa/shotlist.txt`), string extraction, icon rendering and the product seeder. |
 
@@ -98,14 +110,20 @@ Open it from **Profile › Developer menu**. Its switches drive every state the 
 
 ## Motion
 
-- Every press uses a spring.
-- The map pins grow from 30 to 44 pt when selected.
-- The map sheet snaps between three detents.
-- Add to cart confirms in place on the button, and the cart icon bounces.
-- Totals count up, the campaign bar fills from the old amount to the new one, and the success screens draw a tick.
-- A booking ends with a burst of Movo shapes and a reminder banner that drops in.
-- The tab bar's mint circle springs between tabs, and the badge bounces when it changes.
-- Lists fade in, staggered.
+The shared pieces live in `src/ui/motion.tsx` (`Enter`, `Pop`, `Shake`, `RollingText`, `Collapse`, `HeroParallax`, `GrowBar`, `Breathe` and others). Use those instead of writing a new animation on a page.
+
+- Pages slide in and out, sheets rise from the bottom and follow the finger down when you close them.
+- Every press uses a spring. Chips, radio dots and switches ease between their states.
+- The map pins grow from 30 to 44 pt when selected, and the map sheet snaps between three detents.
+- Adding a product sends its photo to the cart, and the cart badge bounces.
+- Prices and totals roll to the new number. The campaign bar fills from the old amount to the new one.
+- Payment shows rings while it waits, shakes when it fails, and draws a tick when it goes through.
+- The tab bar's mint circle springs between tabs.
+
+Two things to know when adding a screen:
+
+- A page in a tab reads its tab from `TabGroupContext` (`src/ui/nav.ts`), not from the address, because the address belongs to the sheet while one is open.
+- To close a sheet and then do something, call `go.back(() => …)`, so the closing animation finishes first.
 
 All of this respects Reduce Motion, whether it is set on the phone or in Settings.
 

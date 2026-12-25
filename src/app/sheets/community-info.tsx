@@ -35,7 +35,7 @@ export default function CommunityInfo() {
         <View style={{ gap: space.md }}>
           {venue ? (
             <Section>
-              <ListRow leading={<RatingBadge level={venue.rating.level} size="mini" />} title={loc(venue.name)} subtitle={loc(venue.street)} onPress={() => { go.back(); setTimeout(() => go.push(`/place/${venue.id}`), 60); }} />
+              <ListRow leading={<RatingBadge level={venue.rating.level} size="mini" />} title={loc(venue.name)} subtitle={loc(venue.street)} onPress={() => { go.back(() => go.push(`/place/${venue.id}`)); }} />
             </Section>
           ) : null}
           {para(loc(e.gettingThere))}

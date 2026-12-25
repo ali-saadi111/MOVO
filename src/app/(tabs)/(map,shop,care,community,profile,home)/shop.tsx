@@ -17,9 +17,10 @@ import { haptic } from '@/lib/haptics';
 import { cartCount, useCart } from '@/stores/cart';
 import { useCaregiver } from '@/stores/caregiver';
 import { useDev } from '@/stores/dev';
+import { useFilters } from '@/stores/filters';
 import { layout, space, useTheme } from '@/theme';
 import {
-  ActingForBar, CanvasHeader, EmptyState, ErrorState, GlassSurface, Icon, OfflinePill, ProductCard, PromoCarousel, Pressable, RoundButton, Screen, SectionHeader, Segmented, Skeleton, Text, go, useMobilityFor, useTabNav,
+  ActingForBar, EmptyState, ErrorState, GlassSurface, Icon, OfflinePill, Pop, ProductCard, PromoCarousel, Pressable, RoundButton, Screen, SectionHeader, Segmented, Skeleton, Text, go, useFillStyle, useMobilityFor, useTabNav,
 } from '@/ui';
 
 /** Category pills: each filters the grid on this screen. */
@@ -54,7 +55,12 @@ function ShopHome() {
   const fresh = useMemo(() => [...all].sort((a, b) => b.createdAt.localeCompare(a.createdAt)), [all]);
   // Deals only show once some product has a compare-at price.
   const hasDeals = all.some((p) => p.compareAtCents);
-  const forYou = mob ? all.filter((p) => p.fitsMobility.includes(mob) && p.category === 'mobility' && p.stock.status !== 'out').slice(0, 8) : [];
+  const picksHidden = useFilters((s) => s.picksHidden);
+  const skip = useFilters((s) => s.picksSkip);
+  const fits = mob && !picksHidden ? all.filter((p) => p.fitsMobility.includes(mob) && p.category === 'mobility' && p.stock.status !== 'out') : [];
+  // “Fewer like this” moves on to the next ones that fit.
+  const from = fits.length ? skip % fits.length : 0;
+  const forYou = [...fits.slice(from), ...fits.slice(0, from)].slice(0, 8);
   const list = useMemo(() => {
     const base = cat ? all.filter((p) => p.category === cat) : all;
     const sorted = sort === 0 ? [...base].sort(popular) : sort === 1 ? [...base].sort((a, b) => b.createdAt.localeCompare(a.createdAt)) : base.filter((p) => p.compareAtCents);
@@ -68,7 +74,7 @@ function ShopHome() {
   const pickSort = (i: number) => { setSort(i as Sort); setPages(1); };
   const onScroll = (e: NativeScrollEvent) => {
     const y = e.contentOffset.y;
-    if ((y > 110) !== pinned) setPinned(y > 110);
+    if ((y > 104) !== pinned) setPinned(y > 104);
     const nearEnd = y + e.layoutMeasurement.height > e.contentSize.height - 700;
     if (nearEnd && !loading.current && shown.length < list.length) {
       loading.current = true;
@@ -78,9 +84,9 @@ function ShopHome() {
   };
   const ask = () => import('@/lib/whatsapp').then((m) => m.openWhatsApp('Hi Movo, I need help choosing equipment.'));
 
-  const search = (
+  const search = (bg: string) => (
     <Pressable feedback="none" onPress={() => push('/products/search')} accessibilityRole="search" accessibilityLabel={tr('shop.search', 'Search wheelchairs, walkers…')}
-      style={{ flex: 1, height: 44, borderRadius: 22, backgroundColor: t.colors.fill, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, gap: space.xs }}>
+      style={{ flex: 1, height: 50, borderRadius: 25, backgroundColor: bg, flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.md, gap: space.xs }}>
       <Icon name="magnifyingglass" size={17} color="textSecondary" />
       <Text variant="body" color="textSecondary" numberOfLines={1}>{tr('shop.search', 'Search wheelchairs, walkers…')}</Text>
     </Pressable>
@@ -88,11 +94,24 @@ function ShopHome() {
 
   return (
     <Screen title={tr('tab.shop', 'Shop')} variant="canvas" refreshing={q.isRefetching} onRefresh={() => q.refetch()} onScrollEvent={onScroll}
-      header={<CanvasHeader compact title={tr('tab.shop', 'Shop')} actions={<CanvasActions cart />} below={<View style={{ flexDirection: 'row' }}>{search}</View>} />}
+      actions={<CanvasActions cart />}
+      lead={
+        <>
+          <View style={{ flexDirection: 'row', paddingHorizontal: layout.margin }}>{search(t.colors.bgElevated)}</View>
+          {mob && !picksHidden && (q.isLoading || forYou.length) ? (
+            <View style={{ marginTop: space.xs }}>
+              <SectionHeader title={tr('shop.forYouShort', 'Picked for you')} actionLabel={tr('why.short', 'Why these?')} onAction={() => go.push('/sheets/why-this')} style={{ marginBottom: space.xs }} />
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: layout.margin, gap: space.sm }} accessibilityLabel={tr('shop.forYouTitle', 'Picked for {{m}} users', { m: mobilityLabel(tr, mob).toLowerCase() })}>
+                {q.isLoading ? [0, 1, 2].map((i) => <Skeleton key={i} width={148} height={212} radius={24} />) : forYou.map((p, i) => <ProductCard key={p.id} product={p} layout="rail" index={i} onPress={() => push(`/product/${p.id}`)} />)}
+              </ScrollView>
+            </View>
+          ) : null}
+        </>
+      }
       overlay={pinned ? (
         <Animated.View entering={FadeIn.duration(160)} exiting={FadeOut.duration(120)} style={{ position: 'absolute', top: 0, start: 0, end: 0 }}>
           <GlassSurface style={{ paddingTop: insets.top + 6, paddingBottom: 8, paddingHorizontal: layout.margin, flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
-            {search}
+            {search(t.colors.fill)}
             <RoundButton icon="cart" label={count === 1 ? tr('nav.cartOne', 'Cart, 1 item') : tr('nav.cart', 'Cart, {{n}} items', { n: count })} count={count || undefined} onPress={() => push('/cart')} />
           </GlassSurface>
         </Animated.View>
@@ -100,7 +119,7 @@ function ShopHome() {
       <ActingForBar onSwitchBack={() => switchTo(null)} />
       {offline ? <OfflinePill /> : null}
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: layout.margin, gap: space.xs, paddingTop: space.xs, paddingBottom: space.md }} accessibilityRole="tablist">
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: layout.margin, gap: space.xs, paddingBottom: space.md }} accessibilityRole="tablist">
         <CatPill label={tr('map.cat.all', 'All')} selected={!cat} onPress={() => pickCat(null)} />
         {CATS.map(([c, img]) => <CatPill key={c} label={productCategoryLabel(tr, c)} image={photoByKey(img)} tint={productCategoryTint[c]} selected={cat === c} onPress={() => pickCat(c)} />)}
       </ScrollView>
@@ -111,16 +130,6 @@ function ShopHome() {
         { key: 'ask', tone: 'navy' as const, top: tr('shop.promo.askTop', 'NOT SURE'), bottom: tr('shop.promo.askBottom', 'WHAT FITS?'), caption: tr('shop.promo.askCaption', 'ASK US ON WHATSAPP'), image: photoByKey('cat:p65-4'), label: tr('shop.ask', 'Not sure what fits? Ask us on WhatsApp'), onPress: ask },
         ...(fresh[0] ? [{ key: 'new', tone: 'peach' as const, top: tr('shop.promo.newTop', 'JUST'), bottom: tr('shop.promo.newBottom', 'ARRIVED'), caption: tr('shop.promo.newCaption', 'NEW IN THE MOVO SHOP'), image: fresh[0].images[0] ? photoFor(fresh[0].images[0]) : undefined, label: tr('shop.new', 'New arrivals'), onPress: () => pickSort(1) }] : []),
       ]} />
-      {mob && forYou.length ? (
-        <View style={{ marginBottom: space.lg, paddingTop: space.md, paddingBottom: space.lg, backgroundColor: t.tints.peach.bg }}>
-          <SectionHeader title={tr('shop.forYouShort', 'Picked for you')} actionLabel={tr('why.short', 'Why these?')} onAction={() => go.push('/sheets/why-this')} />
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: layout.margin, gap: space.sm }} accessibilityLabel={tr('shop.forYouTitle', 'Picked for {{m}} users', { m: mobilityLabel(tr, mob).toLowerCase() })}>
-            {forYou.map((p, i) => <ProductCard key={p.id} product={p} layout="rail" index={i} onPress={() => push(`/product/${p.id}`)} />)}
-          </ScrollView>
-        </View>
-      ) : null}
-
-
       {/* No "Shop all" title: the Popular / New / Deals switch leads straight into the grid. */}
       {cat ? <SectionHeader title={productCategoryLabel(tr, cat)} actionLabel={tr('shop.filtersSort', 'Filter and sort')} onAction={() => push(`/products/${cat}`)} /> : null}
       <Segmented values={[tr('shop.popular', 'Popular'), tr('shop.newShort', 'New'), ...(hasDeals ? [tr('shop.deals', 'Deals')] : [])]} index={sort} onChange={pickSort} style={{ marginHorizontal: layout.margin, marginBottom: space.md }} />
@@ -154,10 +163,15 @@ function ShopHome() {
 
 function CatPill({ label, image, tint, selected, onPress }: { label: string; image?: number | { uri: string }; tint?: TintName; selected: boolean; onPress: () => void }) {
   const t = useTheme();
+  const fill = useFillStyle(selected, t.colors.fill, t.colors.buttonPrimaryBg);
   return (
     <Pressable onPress={onPress} feedback="scale" accessibilityRole="tab" accessibilityState={{ selected }} accessibilityLabel={label}
-      style={{ height: 40, borderRadius: 20, flexDirection: 'row', alignItems: 'center', gap: 7, paddingStart: image && !selected ? 5 : 15, paddingEnd: 15, backgroundColor: selected ? t.colors.buttonPrimaryBg : t.colors.fill }}>
-      {image && !selected ? <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: tint ? t.tints[tint].soft : '#FFFFFF', overflow: 'hidden', padding: 3 }}><Image source={image} style={{ flex: 1, mixBlendMode: 'multiply' } as never} contentFit="contain" /></View> : null}
+      style={[{ height: 44, borderRadius: 22, flexDirection: 'row', alignItems: 'center', gap: 8, paddingStart: image ? 5 : 17, paddingEnd: 17 }, fill]}>
+      {image ? (
+        <Pop trigger={selected} scale={1.14}>
+          <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: tint ? t.tints[tint].soft : '#FFFFFF', overflow: 'hidden', padding: 3 }}><Image source={image} style={{ flex: 1, mixBlendMode: 'multiply' } as never} contentFit="contain" /></View>
+        </Pop>
+      ) : null}
       <Text variant="subheadline" weight="600" style={{ color: selected ? t.colors.buttonPrimaryFg : t.colors.textPrimary }}>{label}</Text>
     </Pressable>
   );

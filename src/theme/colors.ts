@@ -79,8 +79,8 @@ export const light: ColorTokens = {
   fill: 'rgba(1,52,71,0.06)',
   fillStrong: 'rgba(1,52,71,0.10)',
   textPrimary: '#15191B', // near-black, like the Toters reference; navy stays on buttons
-  textSecondary: '#686F73',
-  textTertiary: '#868D91',
+  textSecondary: '#5B6367',
+  textTertiary: '#7C8488',
   textOnBrand: '#FFFFFF',
   tint: brand.navy,
   accent: brand.mint,
@@ -183,12 +183,6 @@ export const dark: ColorTokens = {
 };
 
 /**
- * The navy card shared by Care's cards and Shop's product cards, after Shop's "Not sure what
- * fits?" banner. Same in light and dark: navy ground, thin mint outline, white type, mint accents.
- */
-export const navyCard = { bg: '#0A3F52', line: 'rgba(60,242,184,0.16)', text: '#FFFFFF', soft: 'rgba(255,255,255,0.82)', dim: 'rgba(255,255,255,0.62)', mint: '#3CF2B8', warn: '#FFC46B', ink: '#013447' } as const;
-
-/**
  * Pins are the mood artwork in assets/moods, the same in both modes: happy green (accessible),
  * neutral yellow (partly) and sad red (not). These are that artwork's base colours.
  */
@@ -230,12 +224,37 @@ export const lightTints: Tints = {
 };
 
 export const darkTints: Tints = {
-  sky: { bg: '#14254A', ink: '#9CC2FF', soft: '#BFD5F7' },
-  peach: { bg: '#0F2C3B', ink: '#FFB48A', soft: '#F6CDB2' },
-  lilac: { bg: '#261C4A', ink: '#C3B1FF', soft: '#D3C7F7' },
-  butter: { bg: '#132A44', ink: '#FFD666', soft: '#F3DC92' },
-  rose: { bg: '#3A1424', ink: '#FF9DBE', soft: '#F4C3D3' },
-  mint: { bg: '#0D2D24', ink: '#5BE3B5', soft: '#B9EBD6' },
+  sky: { bg: '#10446F', ink: '#A9CCFF', soft: '#BFD5F7' },
+  peach: { bg: '#164A60', ink: '#FFB48A', soft: '#F6CDB2' },
+  lilac: { bg: '#37357A', ink: '#CDBEFF', soft: '#D3C7F7' },
+  butter: { bg: '#174C5C', ink: '#FFD666', soft: '#F3DC92' },
+  rose: { bg: '#4A2C62', ink: '#FF9DBE', soft: '#F4C3D3' },
+  mint: { bg: '#0B5A53', ink: '#5BE3B5', soft: '#B9EBD6' },
+};
+
+/**
+ * Wayfinding fields. Every page opens on a full-width field in its section's colour, the way
+ * lines are coloured on a transit map: Map sky, Shop peach, Care lilac, Community butter,
+ * Profile mint. In light mode the field is the colour and the lettering stays near-black; in
+ * dark mode the field is a lifted navy and the lettering carries the colour.
+ */
+export type Field = { bg: string; ink: string };
+export type Fields = Record<TintName, Field>;
+export const lightFields: Fields = {
+  sky: { bg: '#C3DBFF', ink: '#15191B' },
+  peach: { bg: '#FFCFB3', ink: '#15191B' },
+  lilac: { bg: '#D8CBFF', ink: '#15191B' },
+  butter: { bg: '#FFE07F', ink: '#15191B' },
+  rose: { bg: '#FFC9DB', ink: '#15191B' },
+  mint: { bg: '#9FEACD', ink: '#15191B' },
+};
+export const darkFields: Fields = {
+  sky: { bg: '#10446F', ink: '#B4D3FF' },
+  peach: { bg: '#164A60', ink: '#FFB994' },
+  lilac: { bg: '#37357A', ink: '#D2C5FF' },
+  butter: { bg: '#174C5C', ink: '#FFDB75' },
+  rose: { bg: '#4A2C62', ink: '#FFB3CC' },
+  mint: { bg: '#0B5A53', ink: '#74EBC2' },
 };
 
 /** The one mint part every Movo drawing carries, and the highlight on it. */

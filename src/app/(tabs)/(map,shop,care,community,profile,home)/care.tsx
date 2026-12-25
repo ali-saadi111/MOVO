@@ -9,7 +9,7 @@ import { useT } from '@/i18n';
 import { useActivity } from '@/stores/activity';
 import { useCaregiver } from '@/stores/caregiver';
 import { space } from '@/theme';
-import { ActingForBar, BlockCard, CanvasHeader, Screen, SectionHeader, useTabNav } from '@/ui';
+import { ActingForBar, BlockCard, Screen, SectionHeader, useTabNav } from '@/ui';
 import { tabRoot } from '@/ui/TabRoot';
 
 const KINDS: ServiceKind[] = ['physio', 'nursing', 'ot', 'prosthetics', 'repair', 'transport'];
@@ -24,19 +24,17 @@ function CareHome() {
   const switchTo = useCaregiver((s) => s.switchTo);
   const seen = SEEN.map((id) => (q.data ?? []).find((s) => s.id === id)).filter((s) => !!s);
   return (
-    <Screen title={tr('tab.care', 'Care')} variant="canvas" fill refreshing={q.isRefetching} onRefresh={() => q.refetch()}
-      header={<CanvasHeader title={tr('care.title', 'Your care')} actions={<CanvasActions />} />}>
-      <ActingForBar onSwitchBack={() => switchTo(null)} />
-      {next ? (
+    <Screen title={tr('care.title', 'Your care')} variant="canvas" refreshing={q.isRefetching} onRefresh={() => q.refetch()} actions={<CanvasActions />}
+      lead={next ? (
         <NextSessionCard startsAt={next.startsAt} specialistId={next.specialistId} where={next.where} onPress={() => push(`/booking/${next.id}`)} />
       ) : (
-        <BlockCard tone="mint" minHeight={150} eyebrow={tr('care.noneEyebrow', 'Care that comes to you')} title={tr('care.noneTitle', 'Book a licensed specialist')} body={tr('care.noneBody', 'Physio, nursing and repairs at home.')} art={<HeroArt name="care" size={130} />} onPress={() => push('/specialists/physio')} />
-      )}
-      <SectionHeader title={tr('care.services', 'Book a specialist')} style={{ marginTop: space.md }} />
-      {/* The grid takes the spare height, so the page ends at the tab bar instead of leaving a gap. */}
-      <ServiceGrid kinds={KINDS} onPress={(k) => push(`/specialists/${k}`)} style={{ flexGrow: 1 }} />
+        <BlockCard tone="mist" minHeight={150} title={tr('care.noneTitle', 'Book a licensed specialist')} body={tr('care.noneBody', 'Physio, nursing and repairs at home.')} art={<HeroArt name="care" size={130} />} onPress={() => push('/specialists/physio')} />
+      )}>
+      <ActingForBar onSwitchBack={() => switchTo(null)} />
+      <SectionHeader title={tr('care.services', 'Book a specialist')} />
+      <ServiceGrid kinds={KINDS} onPress={(k) => push(k === 'transport' ? '/mobility' : `/specialists/${k}`)} />
       {q.isLoading || seen.length ? (
-        <View style={{ marginTop: space.md }}>
+        <View style={{ marginTop: space.lg }}>
           <SectionHeader title={tr('care.past', 'Recently visited')} />
           <FacesRail people={seen} loading={q.isLoading} />
         </View>

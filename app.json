@@ -55,6 +55,14 @@
         {
           "RNMapboxMapsImpl": "mapbox"
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Movo uses the photos you choose in your reviews and reports.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
       ]
     ],
     "experiments": {

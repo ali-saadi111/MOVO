@@ -1,13 +1,13 @@
 import { forwardRef, type ComponentRef, type ReactNode } from 'react';
 import { Pressable as RNPressable, type PressableProps as RNPressableProps, type StyleProp, type ViewStyle } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring, type AnimatedStyle } from 'react-native-reanimated';
 
 import { press, springs, useTheme } from '@/theme';
 
 const APressable = Animated.createAnimatedComponent(RNPressable);
 
 export type PressableProps = Omit<RNPressableProps, 'style' | 'children'> & {
-  style?: StyleProp<ViewStyle>;
+  style?: StyleProp<AnimatedStyle<StyleProp<ViewStyle>>>;
   children?: ReactNode;
   /** 'scale' for buttons and cards; 'highlight' for rows (fill instead of scaling). */
   feedback?: 'scale' | 'highlight' | 'none';

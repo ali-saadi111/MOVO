@@ -35,3 +35,9 @@ export function edges(rtl: boolean, e: { start?: Edge; end?: Edge }) {
   if (e.end !== undefined) out[rtl ? 'left' : 'right'] = e.end;
   return out;
 }
+
+/**
+ * Web only: `dir` on the root view is what makes React Native Web mirror start/end margins,
+ * paddings and corners. Native mirrors them through I18nManager.
+ */
+export const webDir = (rtl: boolean) => (Platform.OS === 'web' ? { dir: rtl ? 'rtl' : 'ltr' } : {});

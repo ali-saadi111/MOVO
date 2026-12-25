@@ -9,13 +9,14 @@ import { haptic } from '@/lib/haptics';
 import { relativeAgo, useNow } from '@/lib/dates';
 import { useActivity } from '@/stores/activity';
 import { continuous, layout, space, useTheme } from '@/theme';
-import { ChipRow, EmptyState, ErrorState, Icon, Pressable, Screen, Skeleton, SwipeRow, Text, toneColors, useTabNav, type IconName, type Tone } from '@/ui';
+import { ChipRow, EmptyState, ErrorState, Icon, Pressable, Screen, Skeleton, SwipeRow, Text, useTabNav, type IconName, type SectionTone } from '@/ui';
 
 type Kind = Notification['kind'];
 type Filter = 'all' | 'care' | 'orders' | 'community' | 'places';
 
 const ICON: Record<string, IconName> = { booking: 'calendar', order: 'shippingbox', event: 'person.3', place: 'mappin', donation: 'heart', care: 'heart' };
-const TONE: Record<string, Tone> = { booking: 'navy', care: 'navy', order: 'sand', place: 'mint', event: 'mist', donation: 'mist' };
+/** Each kind keeps the colour of the section it came from. */
+const TONE: Record<string, SectionTone> = { booking: 'lilac', care: 'lilac', order: 'peach', place: 'sky', event: 'butter', donation: 'rose' };
 const FILTER_OF: Record<string, Filter> = { booking: 'care', care: 'care', order: 'orders', event: 'community', donation: 'community', place: 'places' };
 const DAY = 86_400_000;
 
@@ -65,41 +66,39 @@ export default function Notifications() {
         <Pressable onPress={() => { haptic.success(); markAllRead(all.map((n) => n.id)); }} accessibilityRole="button" accessibilityLabel={tr('notifications.markAll', 'Mark all as read')} hitSlop={8} style={{ height: 44, justifyContent: 'center', paddingHorizontal: space.xs }}>
           <Text variant="body" weight="600" style={{ color: accent }}>{tr('notifications.readAll', 'Read all')}</Text>
         </Pressable>
-      ) : undefined}>
+      ) : undefined}
+      lead={all.length ? (
+        <>
+          <Text variant="subheadline" weight="600" style={{ marginHorizontal: layout.margin, marginTop: -space.xs }}>
+            {unread.length ? tr('notifications.newCount', '{{n}} new', { n: unread.length }) : tr('notifications.allCaught', 'You’re all caught up')}
+          </Text>
+          <ChipRow<Filter>
+            field
+            value={filter}
+            onChange={setFilter}
+            options={[
+              { value: 'all', label: tr('notifications.fAll', 'All') },
+              { value: 'care', label: tr('notifications.fCare', 'Care') },
+              { value: 'orders', label: tr('notifications.fOrders', 'Orders') },
+              { value: 'community', label: tr('notifications.fCommunity', 'Community') },
+              { value: 'places', label: tr('notifications.fPlaces', 'Places') },
+            ]}
+          />
+        </>
+      ) : null}>
       {q.isLoading ? <View style={{ padding: layout.margin, gap: space.md }}>{[0, 1, 2, 3].map((i) => <Skeleton key={i} height={72} />)}</View>
         : q.isError ? <ErrorState onRetry={() => q.refetch()} />
         : !all.length ? <EmptyState symbol="bell" message={tr('notifications.empty', 'Nothing new. We’ll let you know when something changes.')} />
         : (
           <>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: layout.margin, paddingTop: space.xs, paddingBottom: space.sm }}>
-              {unread.length ? (
-                <Animated.View key={unread.length} entering={t.reduceMotion ? undefined : ZoomIn.springify().damping(14)} style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: t.colors.accent }} />
-              ) : <Icon name="checkmark.circle" size={16} color="accent" />}
-              <Text variant="subheadline" weight="600" color="textSecondary">
-                {unread.length ? tr('notifications.newCount', '{{n}} new', { n: unread.length }) : tr('notifications.allCaught', 'You’re all caught up')}
-              </Text>
-            </View>
-            <ChipRow<Filter>
-              value={filter}
-              onChange={setFilter}
-              style={{ marginBottom: space.xs }}
-              options={[
-                { value: 'all', label: tr('notifications.fAll', 'All') },
-                { value: 'care', label: tr('notifications.fCare', 'Care') },
-                { value: 'orders', label: tr('notifications.fOrders', 'Orders') },
-                { value: 'community', label: tr('notifications.fCommunity', 'Community') },
-                { value: 'places', label: tr('notifications.fPlaces', 'Places') },
-              ]}
-            />
-
             {!list.length ? <EmptyState symbol="bell" message={tr('notifications.emptyFilter', 'Nothing here yet.')} /> : null}
 
             {groups.map((g) => (
-              <View key={`${filter}-${g.key}`} style={{ marginTop: space.sm }}>
-                <Text variant="headline" weight="800" accessibilityRole="header" style={{ paddingHorizontal: layout.margin, marginBottom: 2 }}>{g.title}</Text>
+              <View key={`${filter}-${g.key}`} style={{ marginBottom: space.lg }}>
+                <Text variant="title3" weight="800" accessibilityRole="header" style={{ letterSpacing: -0.3, paddingHorizontal: layout.margin, marginBottom: 2 }}>{g.title}</Text>
                 {g.items.map((n, gi) => {
                   const isUnread = !read.includes(n.id);
-                  const tone = toneColors(t.colors, TONE[n.kind] ?? 'mist');
+                  const tone = t.tints[TONE[n.kind] ?? 'mint'];
                   const i = index++;
                   return (
                     <Animated.View key={n.id} entering={t.reduceMotion ? undefined : FadeInDown.delay(80 + i * 40).springify().damping(20).stiffness(180)} exiting={t.reduceMotion ? undefined : FadeOut.duration(120)} layout={LinearTransition.springify().damping(20)}>
@@ -116,7 +115,7 @@ export default function Notifications() {
                           accessibilityActions={isUnread ? [{ name: 'markRead', label: tr('notifications.markOne', 'Mark read') }] : undefined}
                           onAccessibilityAction={() => markRead(n.id)}
                           style={{ flexDirection: 'row', gap: space.sm, paddingHorizontal: layout.margin, paddingVertical: space.sm, backgroundColor: t.colors.bgPrimary }}>
-                          <View style={{ width: 40, height: 40, borderRadius: 13, ...continuous, backgroundColor: tone.bg, alignItems: 'center', justifyContent: 'center' }}>
+                          <View style={{ width: layout.tileIcon, height: layout.tileIcon, borderRadius: 14, ...continuous, backgroundColor: tone.bg, alignItems: 'center', justifyContent: 'center' }}>
                             <Icon name={ICON[n.kind] ?? 'bell'} size={19} weight="semibold" color={{ raw: tone.ink }} />
                           </View>
                           <View style={{ flex: 1, gap: 2 }}>
@@ -131,7 +130,7 @@ export default function Notifications() {
                             {isUnread ? <Animated.View entering={t.reduceMotion ? undefined : ZoomIn} exiting={t.reduceMotion ? undefined : ZoomOut.springify()} style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: t.colors.accent }} /> : null}
                           </View>
                         </Pressable>
-                        {gi < g.items.length - 1 ? <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: t.colors.separator, marginStart: layout.margin + 40 + space.sm }} /> : null}
+                        {gi < g.items.length - 1 ? <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: t.colors.separator, marginStart: layout.margin + layout.tileIcon + space.sm }} /> : null}
                       </SwipeRow>
                     </Animated.View>
                   );

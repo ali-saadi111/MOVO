@@ -61,21 +61,21 @@ export function Celebration({ size = 280, count = 26, delay = 250 }: { size?: nu
 }
 
 /** Soft rings that ripple out from behind a tick or an icon. */
-export function PulseRings({ size = 120, color = brand.mint, rings = 2 }: { size?: number; color?: string; rings?: number }) {
+export function PulseRings({ size = 120, color = brand.mint, rings = 2, endless }: { size?: number; color?: string; rings?: number; /** Keeps going while something is waited for. */ endless?: boolean }) {
   const t = useTheme();
   if (t.reduceMotion) return null;
   return (
     <View pointerEvents="none" style={{ position: 'absolute', width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-      {Array.from({ length: rings }, (_, i) => <Ring key={i} size={size} color={color} delay={i * 600} />)}
+      {Array.from({ length: rings }, (_, i) => <Ring key={i} size={size} color={color} delay={i * 600} times={endless ? -1 : 3} />)}
     </View>
   );
 }
 
-function Ring({ size, color, delay }: { size: number; color: string; delay: number }) {
+function Ring({ size, color, delay, times }: { size: number; color: string; delay: number; times: number }) {
   const p = useSharedValue(0);
   useEffect(() => {
-    p.value = withDelay(400 + delay, withRepeat(withTiming(1, { duration: 1800, easing: Easing.out(Easing.quad) }), 3, false));
-  }, [p, delay]);
+    p.value = withDelay(400 + delay, withRepeat(withTiming(1, { duration: 1800, easing: Easing.out(Easing.quad) }), times, false));
+  }, [p, delay, times]);
   const style = useAnimatedStyle(() => ({ opacity: 0.5 * (1 - p.value), transform: [{ scale: 1 + p.value * 0.9 }] }));
   return <Animated.View style={[{ position: 'absolute', width: size, height: size, borderRadius: size / 2, borderWidth: 3, borderColor: color }, style]} />;
 }

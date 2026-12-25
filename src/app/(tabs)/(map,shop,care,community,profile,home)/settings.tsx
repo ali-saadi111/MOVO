@@ -1,6 +1,7 @@
 import { View } from 'react-native';
 
 import { useT } from '@/i18n';
+import { useFilters } from '@/stores/filters';
 import { useSession } from '@/stores/session';
 import { useSettings } from '@/stores/settings';
 import { space } from '@/theme';
@@ -15,6 +16,8 @@ export default function Settings() {
   const tr = useT();
   const { push } = useTabNav();
   const s = useSettings();
+  const picksHidden = useFilters((x) => x.picksHidden);
+  const setPicks = useFilters((x) => x.setPicks);
   const user = useSession((x) => x.user);
   const appearance: ('system' | 'light' | 'dark')[] = ['system', 'light', 'dark'];
   const on = Object.values(s.notify).filter(Boolean).length;
@@ -22,7 +25,7 @@ export default function Settings() {
   const checkIn = { important: tr('checkIn.important', 'Only what’s important'), encouragement: tr('checkIn.encouragement', 'A little encouragement'), keepGoing: tr('checkIn.keepGoing', 'Help me keep going') }[s.checkIn];
   const sw = (label: string, value: boolean, set: (v: boolean) => void) => ({ type: 'node' as const, node: <Switch label={label} value={value} onValueChange={set} /> });
   return (
-    <Screen title={tr('profile.settings', 'Settings')} variant="root" grouped>
+    <Screen title={tr('profile.settings', 'Settings')} variant="root">
       <Section header={tr('settings.seeing', 'Seeing and reading')} footer={tr('settings.displayFooter', 'Text size also follows your iPhone’s setting.')}>
         <ListRow icon="textformat" title={tr('settings.bigText', 'Larger text in Movo')} trailing={sw(tr('settings.bigText', 'Larger text in Movo'), s.textScale > 1, (v) => s.set({ textScale: v ? 1.2 : 1 }))} />
         <ListRow icon="circle.lefthalf.filled" title={tr('settings.contrast', 'Higher contrast')} trailing={sw(tr('settings.contrast', 'Higher contrast'), s.highContrast, (v) => s.set({ highContrast: v }))} />
@@ -37,9 +40,10 @@ export default function Settings() {
         <ListRow icon="globe.americas.fill" title={tr('settings.language', 'Language')} trailing={{ type: 'value', text: s.lang === 'ar' ? 'العربية' : 'English' }} onPress={() => go.push('/sheets/language')} />
         <ListRow icon="bell.badge" title={tr('settings.notifications', 'Notifications')} subtitle={`${checkIn}${s.quietHours ? ' · ' + tr('settings.quietShort', 'quiet at night') : ''}`} subtitleLines={1}
           trailing={{ type: 'value', text: tr('settings.onOf', '{{on}} of {{total}} on', { on, total }) }} onPress={() => push('/notification-settings')} />
+        <ListRow icon="bag" title={tr('settings.picks', 'Picked for you in the Shop')} trailing={sw(tr('settings.picks', 'Picked for you in the Shop'), !picksHidden, (v) => setPicks({ picksHidden: !v }))} />
       </Section>
       <Section header={tr('settings.about', 'About')}>
-        <ListRow icon="hand.raised" title={tr('settings.privacyTerms', 'Privacy and terms')} onPress={() => {}} />
+        <ListRow icon="hand.raised" title={tr('settings.privacyTerms', 'Privacy and terms')} onPress={() => go.push('/sheets/privacy')} />
         <ListRow icon="photo" title={tr('settings.credits', 'Photo credits')} onPress={() => push('/credits')} />
       </Section>
       {user ? (
