@@ -6,7 +6,7 @@ import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { specialistPhoto } from '@/art/people';
-import { FadeToPage, RouteCard, chairIcon, chairLabel } from '@/features/mobility/components';
+import { RouteCard, chairLabel } from '@/features/mobility/components';
 import { DRIVER, PICKUP, STAGES, VANS, spotById, type Stage } from '@/features/mobility/data';
 import { RouteMap, along } from '@/features/mobility/RouteMap';
 import { useLang, useLocalized, useT } from '@/i18n';
@@ -17,7 +17,7 @@ import { ltr } from '@/lib/rtl';
 import { call, openWhatsApp } from '@/lib/whatsapp';
 import { useRides } from '@/stores/rides';
 import { brand, continuous, layout, radii, space, useTheme } from '@/theme';
-import { Avatar, Button, EmptyState, Icon, Pressable, Screen, StarRating, Text, go, showBanner, type IconName } from '@/ui';
+import { Avatar, Button, EmptyState, Icon, PageSheet, PageTitle, Pressable, Screen, StarRating, Text, TopShade, go, showBanner, type IconName } from '@/ui';
 
 /** Where the van starts before it heads to you: a few blocks north-east. */
 const START = { lat: PICKUP.lat + 0.0042, lng: PICKUP.lng + 0.0068 };
@@ -36,8 +36,8 @@ function Action({ icon, label, onPress, danger }: { icon: IconName; label: strin
   const t = useTheme();
   return (
     <Pressable feedback="scale" onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={{ flex: 1, alignItems: 'center', gap: 6 }}>
-      <View style={{ width: 54, height: 54, borderRadius: 27, backgroundColor: danger ? (t.scheme === 'dark' ? 'rgba(248,113,113,0.16)' : 'rgba(197,48,48,0.08)') : t.colors.bgSelected, alignItems: 'center', justifyContent: 'center' }}>
-        <Icon name={icon} size={22} color={danger ? 'danger' : 'accentText'} fill />
+      <View style={{ width: 54, height: 54, borderRadius: 27, backgroundColor: danger ? (t.scheme === 'dark' ? 'rgba(248,113,113,0.16)' : 'rgba(197,48,48,0.08)') : t.colors.fill, alignItems: 'center', justifyContent: 'center' }}>
+        <Icon name={icon} size={22} color={danger ? 'danger' : 'textPrimary'} fill />
       </View>
       <Text variant="caption1" weight="600" numberOfLines={1}>{label}</Text>
     </Pressable>
@@ -122,12 +122,13 @@ export default function Trip() {
   return (
     <Screen title={tr('trip.title', 'Your ride')} variant="hero" heroHeight={mapH}>
       <RouteMap from={PICKUP} to={rent ? null : to} van={vanPos} height={mapH} topInset={insets.top + 44} bottomInset={60} focus={stage === 'coming' || stage === 'assigned' ? 'van' : 'route'}>
-        <FadeToPage color={t.colors.bgPrimary} height={80} />
+        <TopShade />
       </RouteMap>
 
-      <View style={{ marginTop: -44, marginHorizontal: layout.margin, padding: space.lg, gap: space.md, borderRadius: 28, ...continuous, backgroundColor: t.colors.bgElevated, borderWidth: 1, borderColor: t.colors.separator, boxShadow: t.scheme === 'dark' ? undefined : '0 16px 40px rgba(1,52,71,0.12)' }}>
+      <PageSheet over>
+      <View style={{ marginHorizontal: layout.margin, gap: space.md }}>
         <Animated.View key={stage + String(cancelled)} entering={t.reduceMotion ? undefined : FadeIn.duration(260)} style={{ gap: 4 }} accessibilityLiveRegion="polite">
-          <Text variant="title2" weight="800" accessibilityRole="header" style={{ letterSpacing: -0.3 }}>{headline}</Text>
+          <PageTitle>{headline}</PageTitle>
           <Text variant="subheadline" color="textSecondary">{subline}</Text>
         </Animated.View>
         {!cancelled && !scheduled ? (
@@ -154,7 +155,7 @@ export default function Trip() {
       {!cancelled ? (
         <>
           {/* Driver and van */}
-          <View style={{ marginHorizontal: layout.margin, marginTop: space.md, flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.md, borderRadius: radii.card, ...continuous, backgroundColor: t.colors.bgElevated, borderWidth: 1, borderColor: t.colors.separator }}>
+          <View style={{ marginHorizontal: layout.margin, marginTop: space.lg, flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.sm, borderRadius: radii.card, ...continuous, backgroundColor: t.tints.sky.bg }}>
             <Avatar name={loc(DRIVER.name)} size={56} photo={specialistPhoto(DRIVER.photo)} />
             <View style={{ flex: 1, gap: 2 }}>
               <Text variant="headline" weight="800" numberOfLines={1}>{scheduled ? tr('trip.driverSoon', 'Driver confirmed the evening before') : loc(DRIVER.name)}</Text>
@@ -162,7 +163,7 @@ export default function Trip() {
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                   <Icon name="star.fill" size={13} color={{ raw: '#F4B740' }} />
                   <Text variant="footnote" weight="600" tabular>{ltr(String(DRIVER.rating))}</Text>
-                  <Text variant="footnote" color="textSecondary" numberOfLines={1}>{` · ${tr('trip.trips', '{{n}} trips', { n: ltr(DRIVER.trips.toLocaleString('en-US')) })}`}</Text>
+                  <Text variant="footnote" color="textSecondary" numberOfLines={1}>{`${tr('trip.trips', '{{n}} trips', { n: ltr(DRIVER.trips.toLocaleString('en-US')) })}`}</Text>
                 </View>
               ) : null}
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 }}>
@@ -189,20 +190,20 @@ export default function Trip() {
       <Text variant="title3" weight="800" accessibilityRole="header" style={{ marginHorizontal: layout.margin, marginTop: space.xl, marginBottom: space.sm }}>{tr('trip.details', 'Trip details')}</Text>
       <RouteCard from={{ title: loc(PICKUP.name), sub: loc(PICKUP.sub) }} to={rent ? { title: ride.hours && ride.hours >= 24 ? tr('mobility.fullDay', 'Full day') : tr('mobility.hours', '{{n}} hours', { n: ride.hours ?? 2 }), sub: tr('ride.driverIncluded', 'Driver included') } : to ? { title: loc(to.name), sub: loc(to.sub) } : null} />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs, marginHorizontal: layout.margin, marginTop: space.sm }}>
-        {[[chairIcon[ride.chair], chairLabel(tr, ride.chair)] as const,
-          ['person.2.fill', ride.companions ? tr('done.rideCompanions', '+{{n}} companion', { n: ride.companions }) : tr('done.rideSolo', 'Just you')] as const,
-          ...(ride.assist ? [['hand.raised.fill', tr('ride.assist', 'Help from your door')] as const] : []),
-        ].map(([icon, label]) => (
-          <View key={label} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 36, paddingHorizontal: 12, borderRadius: 18, backgroundColor: t.tints.sky.bg }}>
-            <Icon name={icon} size={14} color={{ raw: t.tints.sky.ink }} fill />
+        {[chairLabel(tr, ride.chair),
+          ride.companions ? tr('done.rideCompanions', '+{{n}} companion', { n: ride.companions }) : tr('done.rideSolo', 'Just you'),
+          ...(ride.assist ? [tr('ride.assist', 'Help from your door')] : []),
+        ].map((label) => (
+          <View key={label} style={{ justifyContent: 'center', height: 36, paddingHorizontal: 14, borderRadius: 18, backgroundColor: t.tints.sky.bg }}>
             <Text variant="footnote" weight="600" style={{ color: t.tints.sky.ink }}>{label}</Text>
           </View>
         ))}
       </View>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginHorizontal: layout.margin + 4, marginTop: space.md, marginBottom: space.xl }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginHorizontal: layout.margin, marginTop: space.md, marginBottom: space.xl }}>
         <Text variant="body" color="textSecondary">{ride.payment === 'cash' ? tr('pay.cashDriver', 'Cash to driver') : tr('done.paid', 'Paid')}</Text>
         <Text variant="headline" tabular>{ltr(formatMoney(ride.fareCents))}</Text>
       </View>
+      </PageSheet>
     </Screen>
   );
 }

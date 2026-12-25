@@ -15,11 +15,11 @@ import { haptic } from '@/lib/haptics';
 import { useActivity } from '@/stores/activity';
 import { useDev } from '@/stores/dev';
 import { mapFilterCount, useFilters } from '@/stores/filters';
-import { layout, radii, space, useTheme } from '@/theme';
+import { layout, space, useTheme } from '@/theme';
 import { bodyFont } from '@/theme/fonts';
 import {
-  ActingForBar, ChipRow, EmptyState, ErrorState, GlassSurface, Icon, IconButton, OfflinePill, PlaceRow, Pressable, Skeleton, Text,
-  go, useMobilityFor, useTabBarInset, useTabNav,
+  ActingForBar, ChipRow, EmptyState, ErrorState, Icon, IconButton, OfflinePill, PlaceRow, Pressable, Skeleton, Text,
+  go, useMobilityFor, TopShade, useTabBarInset, useTabNav,
 } from '@/ui';
 import { useCaregiver } from '@/stores/caregiver';
 
@@ -49,9 +49,9 @@ export default function MapScreen() {
   const [userShown, setUserShown] = useState(true);
 
   const heights = useMemo(() => ({
-    small: 96 + tabInset,
+    small: 90 + tabInset,
     // With a place selected the sheet hugs its card, so more map shows around the pin.
-    medium: selected ? 222 + tabInset : Math.round(height * 0.45) + tabInset * 0.4,
+    medium: selected ? 236 + tabInset : Math.round(height * 0.47) + tabInset * 0.4,
     large: height - insets.top - 56,
   }), [height, insets.top, tabInset, selected]);
   const sheetH = heights[detent];
@@ -87,9 +87,9 @@ export default function MapScreen() {
 
   const fcount = mapFilterCount(filters);
   const header = (
-    <View style={{ gap: space.xs, paddingBottom: space.xs }}>
+    <View style={{ gap: space.xs, paddingBottom: sel ? 0 : space.sm }}>
       {sel && !searching ? null : <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: layout.margin, gap: space.sm }}>
-        <Pressable feedback="none" onPress={searching ? undefined : startSearch} accessibilityRole="search" style={{ flex: 1, height: 44, borderRadius: radii.cell, backgroundColor: t.colors.fill, flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.sm, gap: space.xs }}>
+        <Pressable feedback="none" onPress={searching ? undefined : startSearch} accessibilityRole="search" style={{ flex: 1, height: 50, borderRadius: 25, backgroundColor: t.colors.bgElevated, flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.md, gap: space.xs }}>
           <Icon name="magnifyingglass" size={17} color="textSecondary" />
           {searching ? (
             <TextInput autoFocus value={query} onChangeText={setQuery} placeholder={tr('map.search', 'Search places and areas')} placeholderTextColor={t.colors.textSecondary} style={{ flex: 1, fontSize: 17, fontFamily: bodyFont(t.rtl), color: t.colors.textPrimary, textAlign: t.rtl ? 'right' : 'left', outlineStyle: 'none' } as never} returnKeyType="search" accessibilityLabel={tr('map.search', 'Search places and areas')} />
@@ -102,12 +102,12 @@ export default function MapScreen() {
         ) : null}
       </View>}
       {!searching && detent !== 'small' && !sel ? (
-        <ChipRow plain
+        <ChipRow field
           leading={
             // Filters is an icon; a small count shows when any are on.
             <Pressable feedback="scale" onPress={() => { haptic.selection(); go.push('/sheets/map-filters'); }} accessibilityRole="button" accessibilityState={{ selected: fcount > 0 }}
               accessibilityLabel={fcount ? tr('map.filtersN', 'Filters · {{n}}', { n: fcount }) : tr('map.filters', 'Filters')}
-              style={{ minWidth: 40, height: 40, marginVertical: 4, paddingHorizontal: fcount ? 12 : 0, borderRadius: 20, flexDirection: 'row', gap: 5, alignItems: 'center', justifyContent: 'center', backgroundColor: fcount ? t.colors.buttonPrimaryBg : t.colors.bgElevated, borderWidth: 1, borderColor: fcount ? t.colors.buttonPrimaryBg : t.colors.separator }}>
+              style={{ minWidth: 40, height: 40, marginVertical: 4, paddingHorizontal: fcount ? 12 : 0, borderRadius: 20, flexDirection: 'row', gap: 5, alignItems: 'center', justifyContent: 'center', backgroundColor: fcount ? t.colors.buttonPrimaryBg : t.colors.bgElevated }}>
               <Icon name="line.3.horizontal.decrease" size={19} color={{ raw: fcount ? t.colors.buttonPrimaryFg : t.colors.textPrimary }} />
               {fcount ? <Text variant="subheadline" weight="700" tabular style={{ color: t.colors.buttonPrimaryFg }}>{fcount}</Text> : null}
             </Pressable>
@@ -124,11 +124,11 @@ export default function MapScreen() {
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: tabInset + 24 }}>
         {query ? (
           <>
-            <Text variant="footnote" color="textSecondary" style={{ marginHorizontal: layout.margin, marginTop: space.sm }}>{tr('map.places', 'Places')}</Text>
+            <Text variant="title3" weight="800" accessibilityRole="header" style={{ marginHorizontal: layout.margin }}>{tr('map.places', 'Places')}</Text>
             {results.length ? results.slice(0, 8).map((p, i) => <PlaceRow key={p.id} place={p} index={i} onPress={() => push(`/place/${p.id}`)} />) : <Text variant="body" color="textSecondary" style={{ margin: layout.margin }}>{tr('map.noResults', 'No places match “{{q}}”.', { q: query })}</Text>}
           </>
         ) : null}
-        <Text variant="footnote" color="textSecondary" style={{ marginHorizontal: layout.margin, marginTop: space.md, marginBottom: space.xs }}>{tr('map.areas', 'Areas')}</Text>
+        <Text variant="title3" weight="800" accessibilityRole="header" style={{ marginHorizontal: layout.margin, marginTop: space.md, marginBottom: space.xxs }}>{tr('map.areas', 'Areas')}</Text>
         {areas.map((a) => (
           <Pressable key={a} feedback="highlight" onPress={cancelSearch} style={{ flexDirection: 'row', gap: space.sm, alignItems: 'center', minHeight: 48, paddingHorizontal: layout.margin }}>
             <Icon name="building.2" size={18} color="textSecondary" /><Text variant="body">{a}</Text>
@@ -136,7 +136,7 @@ export default function MapScreen() {
         ))}
         {!query ? (
           <>
-            <Text variant="footnote" color="textSecondary" style={{ marginHorizontal: layout.margin, marginTop: space.md, marginBottom: space.xs }}>{tr('map.recent', 'Recent')}</Text>
+            <Text variant="title3" weight="800" accessibilityRole="header" style={{ marginHorizontal: layout.margin, marginTop: space.md, marginBottom: space.xxs }}>{tr('map.recent', 'Recent')}</Text>
             {['Café Rami', 'Hamra Central Pharmacy'].map((r) => (
               <Pressable key={r} feedback="highlight" onPress={() => setQuery(r)} style={{ flexDirection: 'row', gap: space.sm, alignItems: 'center', minHeight: 48, paddingHorizontal: layout.margin }}>
                 <Icon name="clock" size={18} color="textSecondary" /><Text variant="body">{r}</Text>
@@ -179,20 +179,21 @@ export default function MapScreen() {
     <View style={{ flex: 1, backgroundColor: t.colors.mapLand }}>
       <MapAdapter places={places} selectedId={selected} onSelect={select} bottomPadding={Math.min(sheetH, heights.medium)} topPadding={insets.top + 56} focus={focus} showUser={userShown} />
 
+      <TopShade height={insets.top + 24} />
       <View pointerEvents="box-none" style={{ position: 'absolute', top: insets.top + space.xs, start: layout.margin, end: layout.margin }}>
         <ActingForBar onSwitchBack={() => switchTo(null)} />
         {/* Recentre on my location at the top left, notifications at the top right. */}
         <View pointerEvents="box-none" style={{ flexDirection: 'row', justifyContent: 'space-between', direction: 'ltr' }}>
-          <IconButton glass icon={userShown ? 'location.fill' : 'location'} label={tr('map.myLocation', 'Use my location')} onPress={() => { setUserShown(true); setFocus({ ...HERE, key: Date.now() }); }} />
+          <IconButton floating icon={userShown ? 'location.fill' : 'location'} label={tr('map.myLocation', 'Use my location')} onPress={() => { setUserShown(true); setFocus({ ...HERE, key: Date.now() }); }} />
           <View style={{ flexDirection: 'row', gap: space.xs }}>
             {/* Mobility lives on the map: a ride is about getting somewhere. */}
             <Pressable feedback="scale" onPress={() => push('/mobility')} accessibilityRole="button" accessibilityLabel={tr('map.ride', 'Book an accessible ride')} hitSlop={4}>
-              <GlassSurface radius={radii.capsule} interactive style={{ height: 48, flexDirection: 'row', alignItems: 'center', gap: 6, paddingStart: 14, paddingEnd: 16 }}>
-                <Icon name="car.side.fill" size={20} color="textPrimary" />
-                <Text variant="subheadline" weight="700">{tr('map.rideShort', 'Ride')}</Text>
-              </GlassSurface>
+              <View style={{ height: 48, borderRadius: 24, flexDirection: 'row', alignItems: 'center', gap: 8, paddingStart: 16, paddingEnd: 20, backgroundColor: t.colors.buttonPrimaryBg, boxShadow: '0 4px 14px rgba(1,52,71,0.22)' }}>
+                <Icon name="car.side.fill" size={20} color={{ raw: t.colors.buttonPrimaryFg }} />
+                <Text variant="callout" weight="700" style={{ color: t.colors.buttonPrimaryFg }}>{tr('map.rideShort', 'Ride')}</Text>
+              </View>
             </Pressable>
-            <IconButton glass icon="bell" label={tr('nav.notifications', 'Notifications')} badge={unread > 0} onPress={() => push('/notifications')} />
+            <IconButton floating icon="bell" label={tr('nav.notifications', 'Notifications')} badge={unread > 0} onPress={() => push('/notifications')} />
           </View>
         </View>
       </View>

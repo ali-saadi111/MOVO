@@ -13,7 +13,7 @@ export default function Caregiver() {
   const acting = useCaregiver((s) => s.actingFor);
   const switchTo = useCaregiver((s) => s.switchTo);
   return (
-    <Screen title={tr('profile.caringFor', 'Caring for')} variant="detail" grouped>
+    <Screen title={tr('profile.caringFor', 'Caring for')} variant="detail">
       <Section footer={tr('caregiver.note', 'Act for someone you look after, and Movo shows what fits how they move.')}>
         {people.map((p) => (
           <Animated.View key={p.id} entering={FadeInDown} layout={LinearTransition}>

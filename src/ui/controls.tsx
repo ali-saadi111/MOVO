@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { ScrollView, Switch as RNSwitch, TextInput, View, type StyleProp, type ViewStyle } from 'react-native';
-import Animated, { ZoomIn, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 
 import { haptic } from '@/lib/haptics';
 import { continuous, layout, radii, space, springs, useTheme } from '@/theme';
@@ -12,8 +12,8 @@ import { Pressable } from './Pressable';
 import { Text } from './Text';
  
 
-/** Chip. Selected shows a ✓, never colour alone. */
-export function Chip({ label, selected, onPress, icon, plain }: { label: string; selected?: boolean; onPress?: () => void; icon?: ReactNode; plain?: boolean }) {
+/** A plain text pill. Selected turns solid, so it reads by contrast as well as colour. */
+export function Chip({ label, selected, onPress, icon, field }: { label: string; selected?: boolean; onPress?: () => void; icon?: ReactNode; /** On a colour field: a white pill. */ field?: boolean }) {
   const t = useTheme();
   return (
     <Pressable
@@ -27,30 +27,26 @@ export function Chip({ label, selected, onPress, icon, plain }: { label: string;
         paddingHorizontal: space.md,
         borderRadius: radii.capsule,
         ...continuous,
-        backgroundColor: selected ? t.colors.buttonPrimaryBg : t.colors.bgElevated,
-        borderWidth: 1,
-        borderColor: selected ? t.colors.buttonPrimaryBg : t.colors.separator,
+        backgroundColor: selected ? t.colors.buttonPrimaryBg : field ? t.colors.bgElevated : t.colors.fill,
+        borderWidth: t.highContrast ? 1 : 0,
+        borderColor: t.colors.separator,
         flexDirection: 'row',
         alignItems: 'center',
         gap: 6,
       }}
     >
-      {plain ? null : selected ? (
-        <Animated.View entering={t.reduceMotion ? undefined : ZoomIn.springify().damping(15).stiffness(200)}>
-          <Icon name="checkmark" size={14} weight="bold" color={{ raw: t.colors.buttonPrimaryFg }} />
-        </Animated.View>
-      ) : icon}
-      <Text variant="subheadline" weight={selected ? '700' : '500'} maxFontSizeMultiplier={1.8} style={selected ? { color: t.colors.buttonPrimaryFg } : undefined}>{label}</Text>
+      {icon}
+      <Text variant="subheadline" weight="600" maxFontSizeMultiplier={1.8} style={selected ? { color: t.colors.buttonPrimaryFg } : undefined}>{label}</Text>
     </Pressable>
   );
 }
 
-export function ChipRow<T extends string>({ options, value, onChange, multi, style, inset = layout.margin, leading, plain }: { options: { value: T; label: string }[]; value: T | T[]; onChange: (v: T) => void; multi?: boolean; style?: StyleProp<ViewStyle>; inset?: number; leading?: ReactNode; plain?: boolean }) {
+export function ChipRow<T extends string>({ options, value, onChange, multi, style, inset = layout.margin, leading, field }: { options: { value: T; label: string }[]; value: T | T[]; onChange: (v: T) => void; multi?: boolean; style?: StyleProp<ViewStyle>; inset?: number; leading?: ReactNode; field?: boolean }) {
   const isSel = (v: T) => (Array.isArray(value) ? value.includes(v) : value === v);
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: inset, gap: space.xs }} style={style} accessibilityRole={multi ? undefined : 'radiogroup'}>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: inset, gap: space.xs }} style={[{ flexGrow: 0 }, style]} accessibilityRole={multi ? undefined : 'radiogroup'}>
       {leading}
-      {options.map((o) => <Chip key={o.value} label={o.label} selected={isSel(o.value)} plain={plain} onPress={() => onChange(o.value)} />)}
+      {options.map((o) => <Chip key={o.value} label={o.label} selected={isSel(o.value)} field={field} onPress={() => onChange(o.value)} />)}
     </ScrollView>
   );
 }
@@ -79,8 +75,8 @@ export function Segmented({ values, index, onChange, style, icons, glass, glyphs
   const dark = t.scheme === 'dark';
   return (
     <View accessibilityRole="tablist" onLayout={(e) => setW(e.nativeEvent.layout.width)}
-      style={[{ height: 44, borderRadius: 22, padding: pad, flexDirection: 'row', backgroundColor: glass ? 'transparent' : t.colors.bgElevated, borderWidth: glass ? 0 : 1, borderColor: t.colors.separator }, style]}>
-      {w ? <Animated.View style={[{ position: 'absolute', top: pad, bottom: pad, ...(t.rtl ? { right: pad } : { left: pad }), borderRadius: 18, backgroundColor: t.colors.buttonPrimaryBg, boxShadow: dark ? undefined : '0 3px 10px rgba(1,52,71,0.22)' }, pill]} /> : null}
+      style={[{ height: 44, borderRadius: 22, padding: pad, flexDirection: 'row', backgroundColor: glass ? 'transparent' : t.colors.fill }, style]}>
+      {w ? <Animated.View style={[{ position: 'absolute', top: pad, bottom: pad, ...(t.rtl ? { right: pad } : { left: pad }), borderRadius: 18, backgroundColor: t.colors.buttonPrimaryBg }, pill]} /> : null}
       {values.map((v, i) => {
         const on = i === index;
         const ink = on ? t.colors.buttonPrimaryFg : t.colors.textSecondary;

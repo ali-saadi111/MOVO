@@ -38,13 +38,13 @@ export default function Donate() {
           onPress={() => { go.back(); go.push(`/covers/payment?flow=donation&campaign=${c.id}&method=${m}&total=${dollars * 100}`); }} />
         <Text variant="caption1" color="textSecondary" align="center">{tr('donate.keepsNothing', 'Movo keeps nothing from donations.')}</Text>
       </>}>
-      <Text variant="subheadline" color="textSecondary" numberOfLines={1} style={{ marginHorizontal: layout.margin, marginBottom: space.md }}>{loc(c.title)} · {c.ngo}</Text>
+      <Text variant="subheadline" color="textSecondary" numberOfLines={1} style={{ marginHorizontal: layout.margin, marginBottom: space.md }}>{loc(c.title)}, {c.ngo}</Text>
       <View style={{ flexDirection: 'row', gap: space.xs, marginHorizontal: layout.margin }} accessibilityRole="radiogroup">
         {AMOUNTS.map((a) => {
           const on = amt === a;
           return (
             <Pressable key={a} onPress={() => { haptic.selection(); setAmt(a); }} feedback="scale" accessibilityRole="radio" accessibilityState={{ checked: on }}
-              style={{ flex: 1, height: 56, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? t.colors.buttonPrimaryBg : t.colors.fill }}>
+              style={{ flex: 1, height: 60, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? t.colors.buttonPrimaryBg : t.colors.fill }}>
               <Text variant={a === 'other' ? 'subheadline' : 'title3'} weight={a === 'other' ? '600' : '800'} tabular style={{ color: on ? t.colors.buttonPrimaryFg : t.colors.textPrimary }}>{a === 'other' ? tr('donate.other', 'Other') : `$${a}`}</Text>
             </Pressable>
           );

@@ -1,35 +1,16 @@
 import { Image } from 'expo-image';
-import { useId, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { Platform, View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { useLocalized, useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
-import { edges, ltr } from '@/lib/rtl';
+import { ltr } from '@/lib/rtl';
 import { formatMoney } from '@/lib/money';
 import { brand, continuous, layout, radii, space, useTheme } from '@/theme';
 import { Icon, PayLogo, Pressable, Text, type IconName } from '@/ui';
 
 import { VANS, type ChairKind, type Spot, type VanKind } from './data';
-
-/** Fades a photo or map into the page colour below it. */
-export function FadeToPage({ height = 120, color }: { height?: number; color: string }) {
-  const id = useId().replace(/[^a-zA-Z0-9]/g, '');
-  return (
-    <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height }}>
-      <Svg width="100%" height="100%">
-        <Defs>
-          <LinearGradient id={`f${id}`} x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor={color} stopOpacity={0} />
-            <Stop offset="1" stopColor={color} stopOpacity={1} />
-          </LinearGradient>
-        </Defs>
-        <Rect width="100%" height="100%" fill={`url(#f${id})`} />
-      </Svg>
-    </View>
-  );
-}
 
 /** Pickup dot or drop-off square, joined by a dotted line in RouteCard. */
 export function StopMark({ kind }: { kind: 'from' | 'to' }) {
@@ -51,15 +32,20 @@ export function RouteCard({ from, to, toNode, onEdit, style }: { from: { title: 
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 52 }}>
       <View style={{ width: 22, alignItems: 'center' }}><StopMark kind={kind} /></View>
       {node ?? (
-        <View style={{ flex: 1, paddingVertical: 6, paddingEnd: onEdit && kind === 'from' ? 64 : 0 }} accessible accessibilityLabel={`${kind === 'from' ? tr('ride.pickup', 'Pickup') : tr('ride.dropoff', 'Drop-off')}: ${title}${sub ? `, ${sub}` : ''}`}>
+        <View style={{ flex: 1, paddingVertical: 6 }} accessible accessibilityLabel={`${kind === 'from' ? tr('ride.pickup', 'Pickup') : tr('ride.dropoff', 'Drop-off')}: ${title}${sub ? `, ${sub}` : ''}`}>
           <Text variant="headline" weight="700" numberOfLines={1}>{title}</Text>
           {sub ? <Text variant="footnote" color="textSecondary" numberOfLines={1}>{sub}</Text> : null}
         </View>
       )}
+      {onEdit && kind === 'from' ? (
+        <Pressable onPress={onEdit} accessibilityRole="button" hitSlop={12}>
+          <Text variant="subheadline" weight="600" color="accentText">{tr('common.change', 'Change')}</Text>
+        </Pressable>
+      ) : null}
     </View>
   );
   return (
-    <View style={[{ marginHorizontal: layout.margin, paddingHorizontal: space.md, paddingVertical: 6, borderRadius: radii.card, ...continuous, backgroundColor: t.colors.bgElevated, borderWidth: 1, borderColor: t.colors.separator, boxShadow: t.scheme === 'dark' ? undefined : '0 10px 28px rgba(1,52,71,0.08)' }, style]}>
+    <View style={[{ marginHorizontal: layout.margin, paddingHorizontal: space.md, paddingVertical: 6, borderRadius: radii.card, ...continuous, backgroundColor: t.colors.fill }, style]}>
       {row('from', from.title, from.sub)}
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
         <View style={{ width: 22, alignItems: 'center' }}>
@@ -68,11 +54,6 @@ export function RouteCard({ from, to, toNode, onEdit, style }: { from: { title: 
         <View style={{ flex: 1, height: 1, backgroundColor: t.colors.separator, marginStart: space.sm }} />
       </View>
       {to || toNode ? row('to', to?.title ?? '', to?.sub, toNode) : null}
-      {onEdit ? (
-        <Pressable onPress={onEdit} accessibilityRole="button" hitSlop={8} style={{ position: 'absolute', top: 14, ...edges(t.rtl, { end: space.md }) }}>
-          <Text variant="subheadline" weight="600" color="accentText">{tr('common.change', 'Change')}</Text>
-        </Pressable>
-      ) : null}
     </View>
   );
 }
@@ -110,7 +91,7 @@ export function VanOption({ kind, selected, fare, onPress, rent }: { kind: VanKi
   const v = VANS[kind];
   return (
     <Pressable feedback="scale" onPress={() => { haptic.selection(); onPress(); }} accessibilityRole="radio" accessibilityState={{ selected }} accessibilityLabel={`${loc(v.name)}, ${loc(v.seats)}, ${formatMoney(fare)}`}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: 10, borderRadius: radii.card, ...continuous, borderWidth: 2, borderColor: selected ? (t.scheme === 'dark' ? brand.mint : brand.navy) : t.colors.separator, backgroundColor: selected ? t.colors.bgSelected : t.colors.bgElevated }}>
+      style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: 10, borderRadius: radii.card, ...continuous, borderWidth: 2, borderColor: selected ? (t.scheme === 'dark' ? brand.mint : brand.navy) : 'transparent', backgroundColor: selected ? t.colors.bgElevated : t.colors.fill }}>
       <Image source={v.photo} style={{ width: 96, height: 72, borderRadius: 16 }} contentFit="cover" />
       <View style={{ flex: 1, gap: 2 }}>
         <Text variant="headline" weight="800" numberOfLines={1}>{loc(v.name)}</Text>
@@ -135,8 +116,8 @@ export function ChoiceTile({ icon, label, selected, onPress }: { icon: IconName;
   const c = t.tints.sky;
   return (
     <Pressable feedback="scale" onPress={() => { haptic.selection(); onPress(); }} accessibilityRole="radio" accessibilityState={{ selected }} accessibilityLabel={label}
-      style={{ width: '48%', flexGrow: 1, minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: space.sm, borderRadius: radii.cell, ...continuous, borderWidth: 2, borderColor: selected ? (t.scheme === 'dark' ? brand.mint : brand.navy) : t.colors.separator, backgroundColor: selected ? t.colors.bgSelected : t.colors.bgElevated }}>
-      <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: c.bg, alignItems: 'center', justifyContent: 'center' }}>
+      style={{ width: '48%', flexGrow: 1, minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: space.sm, borderRadius: radii.cell, ...continuous, borderWidth: 2, borderColor: selected ? (t.scheme === 'dark' ? brand.mint : brand.navy) : 'transparent', backgroundColor: selected ? t.colors.bgElevated : t.colors.fill }}>
+      <View style={{ width: 36, height: 36, borderRadius: 12, ...continuous, backgroundColor: c.bg, alignItems: 'center', justifyContent: 'center' }}>
         <Icon name={icon} size={18} color={{ raw: c.ink }} fill />
       </View>
       <Text variant="subheadline" weight="700" numberOfLines={2} style={{ flex: 1 }}>{label}</Text>
@@ -155,7 +136,7 @@ export function PayPills({ value, onChange }: { value: string; onChange: (m: str
         const on = value === m;
         return (
           <Pressable key={m} feedback="scale" onPress={() => { haptic.selection(); onChange(m); }} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={label}
-            style={{ flex: 1, height: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 26, borderWidth: 2, borderColor: on ? (t.scheme === 'dark' ? brand.mint : brand.navy) : t.colors.separator, backgroundColor: on ? t.colors.bgSelected : t.colors.bgElevated }}>
+            style={{ flex: 1, height: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 26, borderWidth: 2, borderColor: on ? (t.scheme === 'dark' ? brand.mint : brand.navy) : 'transparent', backgroundColor: on ? t.colors.bgElevated : t.colors.fill }}>
             <PayLogo method={m} size={26} />
             <Text variant="subheadline" weight="700">{label}</Text>
           </Pressable>
@@ -170,9 +151,9 @@ export function FeaturePhoto({ photo, title, body, index = 0 }: { photo: number;
   const t = useTheme();
   return (
     <Animated.View entering={t.reduceMotion ? undefined : FadeInDown.delay(100 + index * 70).springify().damping(18).stiffness(170)}
-      style={{ width: 232, borderRadius: radii.tile, ...continuous, overflow: 'hidden', backgroundColor: t.colors.bgElevated, borderWidth: 1, borderColor: t.colors.separator }}>
-      <Image source={photo} style={{ width: '100%', aspectRatio: 4 / 3 }} contentFit="cover" accessibilityLabel={title} />
-      <View style={{ padding: space.sm + 2, gap: 2 }}>
+      style={{ width: 244, gap: space.xs }}>
+      <Image source={photo} style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: radii.card }} contentFit="cover" accessibilityLabel={title} />
+      <View style={{ gap: 2 }}>
         <Text variant="headline" weight="800" numberOfLines={1}>{title}</Text>
         <Text variant="footnote" color="textSecondary" numberOfLines={2}>{body}</Text>
       </View>
@@ -185,12 +166,12 @@ export function NeedRow({ icon, title, sub, control }: { icon: IconName; title: 
   const t = useTheme();
   const c = t.tints.sky;
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 64, paddingVertical: 6 }}>
-      <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: c.bg, alignItems: 'center', justifyContent: 'center' }}>
-        <Icon name={icon} size={17} color={{ raw: c.ink }} fill />
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 68, paddingVertical: 6 }}>
+      <View style={{ width: layout.tileIcon, height: layout.tileIcon, borderRadius: 14, ...continuous, backgroundColor: c.bg, alignItems: 'center', justifyContent: 'center' }}>
+        <Icon name={icon} size={19} color={{ raw: c.ink }} fill />
       </View>
       <View style={{ flex: 1, gap: 1 }}>
-        <Text variant="body" weight="600">{title}</Text>
+        <Text variant="callout" weight="600">{title}</Text>
         {sub ? <Text variant="footnote" color="textSecondary">{sub}</Text> : null}
       </View>
       {/* RN Web draws the switch thumb backwards under RTL; keep the control itself left-to-right there. */}

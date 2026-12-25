@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import { useDev } from '@/stores/dev';
-import { Campaign, MovoEvent, Notification, Place, Product, Slot, Specialist } from '../models';
+import { Campaign, MovoEvent, Notification, Place, Product, Specialist } from '../models';
 import { campaigns, events, notifications } from '../fixtures/community';
 import { places } from '../fixtures/places';
 import productsJson from '../fixtures/products.json';

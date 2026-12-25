@@ -4,7 +4,7 @@ import { specialistPhoto } from '@/art/people';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import Animated, { FadeInDown, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { sync, type MovoEvent, type Campaign, type Place, type Product, type RatingLevel, type Specialist } from '@/data';
-import { checklistIcon, checklistLabel, mobilityLabel, ratingIcon, ratingLabel, placeTypeLabel, type MobilityKey } from '@/features/labels';
+import { checklistIcon, checklistLabel, mobilityLabel, ratingLabel, placeTypeLabel, type MobilityKey } from '@/features/labels';
 import { useLang, useLocalized, useT } from '@/i18n';
 import { fmtDay, fmtDayTime, fmtTime, useNow } from '@/lib/dates';
 import { HERE, distanceKm, formatDistance } from '@/lib/geo';
@@ -17,7 +17,7 @@ import { useCart } from '@/stores/cart';
 import { useSession } from '@/stores/session';
 import { primaryMobility, useSettings } from '@/stores/settings';
 import { continuous, isLargeText, layout, radii, space, springs, useTheme } from '@/theme';
-import { navyCard, pinColors } from '@/theme/colors';
+import { pinColors } from '@/theme/colors';
 import { ArtImage } from './Art';
 import { Divider, Tag } from './basics';
 import { ProgressBar } from './feedback';
@@ -186,11 +186,11 @@ export function PlaceRow({ place, onPress, onLongPress, tag, index = 0 }: { plac
   const loc = useLocalized();
   const t = useTheme();
   const d = formatDistance(distanceKm(HERE, place));
-  // Compact list row: 52pt photo, name, type and distance, rating pill trailing (about 68pt tall).
+  // List row: 60pt photo, name, type and distance, rating pill trailing (about 76pt tall).
   return (
     <Animated.View entering={t.reduceMotion ? undefined : FadeInDown.delay(Math.min(index, 8) * 40).springify().damping(26).stiffness(170)}>
-      <Pressable feedback="highlight" onPress={onPress} onLongPress={onLongPress} accessibilityRole="button" accessibilityLabel={`${loc(place.name)}, ${ratingLabel(tr, place.rating.level)}, ${d}`} style={{ flexDirection: 'row', gap: space.sm, paddingVertical: space.xs, paddingHorizontal: layout.margin, alignItems: 'center', minHeight: 68 }}>
-        <View style={{ width: 52, borderRadius: radii.thumb, overflow: 'hidden' }}>
+      <Pressable feedback="highlight" onPress={onPress} onLongPress={onLongPress} accessibilityRole="button" accessibilityLabel={`${loc(place.name)}, ${ratingLabel(tr, place.rating.level)}, ${d}`} style={{ flexDirection: 'row', gap: space.sm, paddingVertical: space.xs, paddingHorizontal: layout.margin, alignItems: 'center', minHeight: 76 }}>
+        <View style={{ width: 60, borderRadius: radii.thumb, overflow: 'hidden' }}>
           <ArtImage image={place.hero} aspect={1} radius={radii.thumb} />
         </View>
         <View style={{ flex: 1, gap: 2 }}>
@@ -198,7 +198,7 @@ export function PlaceRow({ place, onPress, onLongPress, tag, index = 0 }: { plac
           <Text variant="footnote" color="textSecondary" numberOfLines={1}>{placeTypeLabel(tr, place.category)} · {ltr(d)}</Text>
         </View>
         {/* Face only: the row's accessibility label already speaks the rating. */}
-        <RatingFace level={place.rating.level} size={34} />
+        <RatingFace level={place.rating.level} size={36} />
       </Pressable>
     </Animated.View>
   );
@@ -206,23 +206,22 @@ export function PlaceRow({ place, onPress, onLongPress, tag, index = 0 }: { plac
 
 /* ---------------------------------------------------------------- products */
 
-/** `onNavy` is for text sitting on the navy card, which is the same colour in light and dark. */
-export function PriceText({ cents, compareAt, variant = 'headline', onNavy }: { cents: number; compareAt?: number; variant?: 'headline' | 'title3'; onNavy?: boolean }) {
+export function PriceText({ cents, compareAt, variant = 'headline' }: { cents: number; compareAt?: number; variant?: 'headline' | 'title3' }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
-      <Text variant={variant} tabular weight={variant === 'title3' ? '400' : '600'} style={onNavy ? { color: navyCard.text } : undefined}>{ltr(formatMoney(cents))}</Text>
-      {compareAt ? <Text variant="footnote" color="textSecondary" tabular style={[{ textDecorationLine: 'line-through' }, onNavy ? { color: navyCard.dim } : null]}>{ltr(formatMoney(compareAt))}</Text> : null}
+      <Text variant={variant} tabular weight="800">{ltr(formatMoney(cents))}</Text>
+      {compareAt ? <Text variant="footnote" color="textSecondary" tabular style={{ textDecorationLine: 'line-through' }}>{ltr(formatMoney(compareAt))}</Text> : null}
     </View>
   );
 }
 
-export function StockLabel({ stock, always, small, onNavy }: { stock: Product['stock']; always?: boolean; small?: boolean; onNavy?: boolean }) {
+export function StockLabel({ stock, always, small }: { stock: Product['stock']; always?: boolean; small?: boolean }) {
   const tr = useT();
   const v = small ? 'caption1' : 'subheadline';
   if (stock.status === 'in' && !always) return null;
-  if (stock.status === 'in') return <Text variant={v} weight="600" color="accentText" style={onNavy ? { color: navyCard.mint } : undefined}>{tr('stock.in', 'In stock')}</Text>;
-  if (stock.status === 'low') return <Text variant={v} weight="600" color="ratingPartly" style={onNavy ? { color: navyCard.warn } : undefined}>{tr('stock.low', '{{n}} left', { n: stock.quantity })}</Text>;
-  return <Text variant={v} weight="600" color="textSecondary" style={onNavy ? { color: navyCard.dim } : undefined}>{tr('stock.out', 'Out of stock')}</Text>;
+  if (stock.status === 'in') return <Text variant={v} weight="600" color="accentText">{tr('stock.in', 'In stock')}</Text>;
+  if (stock.status === 'low') return <Text variant={v} weight="600" color="ratingPartly">{tr('stock.low', '{{n}} left', { n: stock.quantity })}</Text>;
+  return <Text variant={v} weight="600" color="textSecondary">{tr('stock.out', 'Out of stock')}</Text>;
 }
 
 export function specValue(s: Product['keySpecs'][number], tr: (k: string, e: string) => string) {
@@ -230,33 +229,29 @@ export function specValue(s: Product['keySpecs'][number], tr: (k: string, e: str
   return `${s.value}${s.unit ? ' ' + s.unit : ''}`;
 }
 
+/** A product: its photo on a white panel, then name and price straight on the page. */
 export function ProductCard({ product, layout: lay = 'grid', onPress, index = 0 }: { product: Product; layout?: 'grid' | 'rail'; onPress: () => void; index?: number }) {
   const loc = useLocalized();
   const t = useTheme();
   const rail = lay === 'rail';
-  // The navy card Care uses for its tiles: photo on a white panel, white type underneath.
-  const pad = 6;
+  const off = product.compareAtCents && product.compareAtCents > product.priceCents ? Math.round((1 - product.priceCents / product.compareAtCents) * 100) : 0;
   return (
-    <Animated.View entering={t.reduceMotion ? undefined : FadeInDown.delay(Math.min(index, 6) * 40).springify().damping(26).stiffness(170)} style={rail ? { width: 150 } : { flex: 1 }}>
-      <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${loc(product.name)}, ${formatMoney(product.priceCents)}`}
-        style={{ flex: 1, gap: 6, padding: pad, paddingBottom: 10, borderRadius: 20, ...continuous, backgroundColor: navyCard.bg, borderWidth: 1, borderColor: navyCard.line }}>
-        <View>
-          <ArtImage image={product.images[0]} aspect={rail ? 140 / 124 : 1} tile radius={14} edge={false} />
-          {product.compareAtCents && product.compareAtCents > product.priceCents ? (
-            // Deals are peach (Shop's colour); the photo itself stays on white.
-            <View style={{ position: 'absolute', top: 8, start: 8, paddingHorizontal: 8, height: 22, borderRadius: 11, justifyContent: 'center', backgroundColor: '#FFE6D5' }}>
-              <Text variant="caption2" weight="800" tabular style={{ color: '#A3401B' }} maxFontSizeMultiplier={1.2}>{`-${Math.round((1 - product.priceCents / product.compareAtCents) * 100)}%`}</Text>
-            </View>
-          ) : null}
-        </View>
-        <View style={{ gap: 1, paddingHorizontal: 4 }}>
-          <Text variant={rail ? 'footnote' : 'subheadline'} numberOfLines={rail ? 1 : 2} style={{ color: navyCard.soft }}>{loc(product.name)}</Text>
-          <PriceText cents={product.priceCents} compareAt={product.compareAtCents} onNavy />
-          <StockLabel stock={product.stock} small onNavy />
+    <Animated.View entering={t.reduceMotion ? undefined : FadeInDown.delay(Math.min(index, 6) * 40).springify().damping(26).stiffness(170)} style={rail ? { width: 148 } : { flex: 1 }}>
+      <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${loc(product.name)}, ${formatMoney(product.priceCents)}`} style={{ flex: 1, gap: space.xs }}>
+        <ArtImage image={product.images[0]} aspect={1} tile radius={radii.card} edge={!rail} />
+        {off ? (
+          <View style={{ position: 'absolute', top: 10, start: 10, paddingHorizontal: 8, height: 24, borderRadius: 12, justifyContent: 'center', backgroundColor: '#FFCFB3' }}>
+            <Text variant="caption1" weight="800" tabular style={{ color: '#15191B' }} maxFontSizeMultiplier={1.2}>{`-${off}%`}</Text>
+          </View>
+        ) : null}
+        <View style={{ gap: 1, paddingHorizontal: 2 }}>
+          <Text variant="subheadline" weight="500" numberOfLines={rail ? 1 : 2}>{loc(product.name)}</Text>
+          <PriceText cents={product.priceCents} compareAt={product.compareAtCents} />
+          <StockLabel stock={product.stock} small />
         </View>
       </Pressable>
       {product.stock.status !== 'out' ? (
-        <View pointerEvents="box-none" style={{ position: 'absolute', top: pad + 1, start: pad + 1, end: pad + 1, aspectRatio: rail ? 140 / 124 : 1 }}>
+        <View pointerEvents="box-none" style={{ position: 'absolute', top: 0, start: 0, end: 0, aspectRatio: 1 }}>
           <QuickAdd product={product} />
         </View>
       ) : null}
@@ -286,7 +281,7 @@ export function QuickAdd({ product }: { product: Product }) {
   };
   return (
     <Pressable onPress={onPress} hitSlop={6} feedback="scale" accessibilityRole="button" accessibilityLabel={tr('product.quickAdd', 'Add {{name}} to cart', { name: loc(product.name) })}
-      style={{ position: 'absolute', bottom: 8, end: 8, width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: done ? t.colors.accent : '#013447', boxShadow: '0 3px 8px rgba(1,52,71,0.22)' }}>
+      style={{ position: 'absolute', bottom: 8, end: 8, width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: done ? t.colors.accent : '#013447' }}>
       <Icon name={done ? 'checkmark' : 'plus'} size={16} weight="bold" color={{ raw: done ? '#013447' : '#FFFFFF' }} />
     </Pressable>
   );

@@ -4,13 +4,15 @@ import { useReducedMotion } from 'react-native-reanimated';
 
 import { useSettings } from '@/stores/settings';
 import { useLocaleDirection } from '@/i18n';
-import { dark, darkTints, light, lightTints, withHighContrast, type ColorTokens, type Tints } from './colors';
+import { dark, darkFields, darkTints, light, lightFields, lightTints, withHighContrast, type ColorTokens, type Fields, type Tints } from './colors';
 
 export type Theme = {
   scheme: 'light' | 'dark';
   colors: ColorTokens;
   /** Content palette: soft tile colours with a matching ink. */
   tints: Tints;
+  /** Section colours behind page headers. */
+  fields: Fields;
   highContrast: boolean;
   reduceMotion: boolean;
   rtl: boolean;
@@ -33,6 +35,7 @@ export function useTheme(): Theme {
       scheme,
       colors: highContrast ? withHighContrast(base, scheme) : base,
       tints: scheme === 'dark' ? darkTints : lightTints,
+      fields: scheme === 'dark' ? darkFields : lightFields,
       highContrast,
       reduceMotion: forceReduceMotion || systemReduced,
       rtl,

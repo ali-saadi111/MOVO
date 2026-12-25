@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useT } from '@/i18n';
 import { layout, space, useTheme } from '@/theme';
 import { Button } from './Button';
+import { Icon } from './Icon';
 import { Pressable } from './Pressable';
 import { go } from './nav';
 import type { SheetProps } from './Sheet';
@@ -24,11 +25,15 @@ export function Sheet({ title, dismissLabel = 'close', onDismiss, children, foot
       <Animated.View entering={FadeIn.duration(200)} style={{ position: 'absolute', top: 0, bottom: 0, start: 0, end: 0, backgroundColor: t.colors.scrim }}>
         <Pressable feedback="none" style={{ flex: 1 }} onPress={onDismiss ?? go.back} accessibilityLabel={label} />
       </Animated.View>
-      <Animated.View entering={SlideInDown.springify().damping(26).stiffness(170)} style={{ height: h, backgroundColor: t.colors.bgElevated, borderTopLeftRadius: 38, borderTopRightRadius: 38, overflow: 'hidden' }}>
+      <Animated.View entering={SlideInDown.springify().damping(26).stiffness(170)} style={{ height: h, backgroundColor: t.colors.bgElevated, borderTopLeftRadius: 32, borderTopRightRadius: 32, overflow: 'hidden' }}>
         <View style={{ alignItems: 'center', paddingTop: 6 }}><View style={{ width: 36, height: 5, borderRadius: 3, backgroundColor: t.colors.fillStrong }} /></View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', paddingStart: layout.margin, paddingEnd: space.xs, paddingTop: space.sm, paddingBottom: space.xs, gap: space.sm }}>
-          <Text variant="title3" accessibilityRole="header" style={{ flex: 1 }}>{title}</Text>
-          <Button label={label} variant={dismissLabel === 'done' ? 'secondary' : 'plain'} size="medium" fullWidth={false} onPress={onDismiss ?? go.back} />
+        <View style={{ flexDirection: 'row', alignItems: 'center', paddingStart: layout.margin, paddingEnd: layout.margin, paddingTop: space.sm, paddingBottom: space.xs, gap: space.sm }}>
+          <Text display accessibilityRole="header" numberOfLines={2} maxFontSizeMultiplier={1.3} style={{ flex: 1, fontSize: 24, lineHeight: t.rtl ? 36 : 29, letterSpacing: t.rtl ? 0 : -0.5 }}>{title}</Text>
+          {dismissLabel === 'done' ? <Button label={label} variant="secondary" size="medium" fullWidth={false} onPress={onDismiss ?? go.back} /> : (
+          <Pressable feedback="scale" onPress={onDismiss ?? go.back} accessibilityRole="button" accessibilityLabel={label} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: t.colors.fill, alignItems: 'center', justifyContent: 'center' }}>
+            <Icon name="xmark" size={16} weight="bold" color="textPrimary" />
+          </Pressable>
+        )}
         </View>
         <Body style={{ flex: 1 }} contentContainerStyle={scroll ? { paddingBottom: 24 } : undefined}>{children}</Body>
         {footer ? <View style={{ paddingHorizontal: layout.margin, paddingTop: space.sm, paddingBottom: Math.max(insets.bottom, space.md), gap: space.xs }}>{footer}</View> : null}

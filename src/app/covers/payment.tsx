@@ -24,6 +24,9 @@ export default function PaymentHandoff() {
   const outcome = useDev((s) => s.paymentOutcome);
   const [state, setState] = useState<'waiting' | 'failed'>('waiting');
   const method = p.method ?? 'cash';
+  // The page keeps the colour of whatever is being paid for.
+  const field = t.fields[p.flow === 'order' ? 'peach' : p.flow === 'booking' ? 'lilac' : p.flow === 'ride' ? 'sky' : 'butter'];
+  const titleStyle = { fontSize: 32, lineHeight: t.rtl ? 46 : 38, letterSpacing: t.rtl ? 0 : -0.8, color: field.ink };
   const total = ltr(formatMoney(Number(p.total ?? 0)));
 
   const succeed = (m = method) => {
@@ -42,21 +45,21 @@ export default function PaymentHandoff() {
   }, [state]);
 
   return (
-    <View style={{ flex: 1, backgroundColor: t.colors.bgPrimary, paddingTop: insets.top + space.xxxl, paddingBottom: Math.max(insets.bottom, space.md), paddingHorizontal: layout.margin }}>
+    <View style={{ flex: 1, backgroundColor: field.bg, paddingTop: insets.top + space.xxxl, paddingBottom: Math.max(insets.bottom, space.md), paddingHorizontal: layout.margin }}>
       {state === 'waiting' ? (
         <Animated.View entering={FadeIn.duration(200)} style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.lg }}>
-          <View style={{ boxShadow: '0 12px 28px rgba(1,52,71,0.18)', borderRadius: 26 }}>
+          <View style={{ borderRadius: 26 }}>
             <PayLogo method={method} size={88} />
           </View>
-          <Text variant="title2" align="center">{tr('pay.finishIn', 'Finish paying in {{m}}', { m: paymentLabel(tr, method) })}</Text>
-          <Text variant="body" color="textSecondary" align="center">{tr('pay.waiting', 'We’ll bring you back here when {{total}} is paid.', { total })}</Text>
-          <ActivityIndicator color={t.colors.textSecondary} accessibilityLabel={tr('pay.waitingA11y', 'Waiting for payment')} />
+          <Text display align="center" accessibilityRole="header" style={titleStyle}>{tr('pay.finishIn', 'Finish paying in {{m}}', { m: paymentLabel(tr, method) })}</Text>
+          <Text variant="body" align="center">{tr('pay.waiting', 'We’ll bring you back here when {{total}} is paid.', { total })}</Text>
+          <ActivityIndicator color={t.colors.textPrimary} accessibilityLabel={tr('pay.waitingA11y', 'Waiting for payment')} />
         </Animated.View>
       ) : (
         <Animated.View entering={FadeInDown.springify().damping(26).stiffness(170)} style={{ flex: 1, justifyContent: 'center', alignItems: 'center', gap: space.lg }}>
           <Icon name="exclamationmark.triangle" size={56} color="danger" rendering="hierarchical" />
-          <Text variant="title2" align="center">{tr('pay.failed', 'Payment didn’t go through')}</Text>
-          <Text variant="body" color="textSecondary" align="center">{tr('pay.failedBody', 'Nothing was charged. You can try again or choose another way to pay.')}</Text>
+          <Text display align="center" accessibilityRole="header" style={titleStyle}>{tr('pay.failed', 'Payment didn’t go through')}</Text>
+          <Text variant="body" align="center">{tr('pay.failedBody', 'Nothing was charged. You can try again or choose another way to pay.')}</Text>
         </Animated.View>
       )}
       <View style={{ gap: space.xs }}>

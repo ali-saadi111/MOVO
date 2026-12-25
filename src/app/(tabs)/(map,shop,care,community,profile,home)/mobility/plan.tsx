@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ChoiceTile, FadeToPage, NeedRow, PayPills, RouteCard, VanOption, chairIcon, chairLabel } from '@/features/mobility/components';
+import { ChoiceTile, NeedRow, PayPills, RouteCard, VanOption, chairIcon, chairLabel } from '@/features/mobility/components';
 import { PICKUP, VANS, fareCents, routeKm, routeMinutes, spotById, type ChairKind, type VanKind } from '@/features/mobility/data';
 import { RouteMap } from '@/features/mobility/RouteMap';
 import { useLang, useLocalized, useT } from '@/i18n';
@@ -12,8 +12,8 @@ import { fmtDay, fmtTime } from '@/lib/dates';
 import { formatMoney } from '@/lib/money';
 import { ltr } from '@/lib/rtl';
 import { useRides } from '@/stores/rides';
-import { continuous, layout, radii, space, useTheme } from '@/theme';
-import { Button, ChipRow, DayStrip, Screen, Segmented, Stepper, StickyCTA, STICKY_CTA_SPACE, Switch, Text, go, useMobilityFor } from '@/ui';
+import { layout, space, useTheme } from '@/theme';
+import { Button, ChipRow, DayStrip, PageSheet, PageTitle, Screen, Segmented, Stepper, StickyCTA, STICKY_CTA_SPACE, Switch, Text, TopShade, go, useMobilityFor } from '@/ui';
 
 const TIMES = ['08:00', '09:00', '10:00', '11:30', '13:00', '14:30', '16:00', '17:30', '19:00'];
 const CHAIRS: ChairKind[] = ['manual', 'power', 'scooter', 'transfer'];
@@ -67,13 +67,15 @@ export default function RidePlan() {
           <Button label={cta} disabledReason={later && !time ? tr('care.chooseTime', 'Choose a time') : null} onPress={confirm} />
         </StickyCTA>
       }>
-      <RouteMap from={PICKUP} to={to} height={mapH} topInset={insets.top + 44} bottomInset={40}>
-        <FadeToPage color={t.colors.bgPrimary} height={70} />
+      <RouteMap from={PICKUP} to={to} height={mapH} topInset={insets.top + 44} bottomInset={56}>
+        <TopShade />
       </RouteMap>
 
-      <RouteCard style={{ marginTop: -36 }}
+      <PageSheet over>
+      <PageTitle style={{ marginHorizontal: layout.margin }}>{rent ? tr('ride.rentTitle', 'Rent a van') : tr('ride.title', 'Your ride')}</PageTitle>
+      <RouteCard style={{ marginTop: space.sm }}
         from={{ title: loc(PICKUP.name), sub: loc(PICKUP.sub) }}
-        to={to ? { title: loc(to.name), sub: ltr(`${km.toFixed(1)} km · ${tr('ride.minShort', '{{n}} min', { n: mins })}`) } : null}
+        to={to ? { title: loc(to.name), sub: ltr(`${km.toFixed(1)} km, ${tr('ride.minShort', '{{n}} min', { n: mins })}`) } : null}
         onEdit={go.back} />
       {rent ? (
         <Text variant="footnote" color="textSecondary" style={{ marginHorizontal: layout.margin + 4, marginTop: space.xs }}>{tr('ride.rentInfo', 'Go wherever you like. The driver waits at every stop.')}</Text>
@@ -98,10 +100,10 @@ export default function RidePlan() {
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs, paddingHorizontal: layout.margin }}>
         {CHAIRS.map((c) => <ChoiceTile key={c} icon={chairIcon[c]} label={chairLabel(tr, c)} selected={chair === c} onPress={() => setDraft({ chair: c })} />)}
       </View>
-      <View style={{ marginHorizontal: layout.margin, marginTop: space.sm, paddingHorizontal: space.md, borderRadius: radii.card, ...continuous, backgroundColor: t.colors.bgElevated, borderWidth: 1, borderColor: t.colors.separator }}>
+      <View style={{ marginHorizontal: layout.margin, marginTop: space.sm }}>
         <NeedRow icon="person.2.fill" title={tr('ride.companions', 'Companions')} sub={tr('ride.companionsSub', 'A caregiver or friend riding along')}
           control={<Stepper value={draft.companions} min={0} max={van === 'xl' ? 4 : 3} onChange={(n) => setDraft({ companions: n })} label={tr('ride.companions', 'Companions')} />} />
-        <View style={{ height: 1, backgroundColor: t.colors.separator, marginStart: 48 }} />
+        <View style={{ height: 1, backgroundColor: t.colors.separator, marginStart: layout.tileIcon + space.sm }} />
         <NeedRow icon="hand.raised.fill" title={tr('ride.assist', 'Help from your door')} sub={tr('ride.assistSub', 'The driver meets you at the door and helps you onto the lift')}
           control={<Switch value={draft.assist} onValueChange={(v) => setDraft({ assist: v })} label={tr('ride.assist', 'Help from your door')} />} />
       </View>
@@ -111,6 +113,7 @@ export default function RidePlan() {
       <Text variant="caption1" color="textSecondary" style={{ marginHorizontal: layout.margin, marginTop: space.sm, marginBottom: space.lg }}>
         {tr('ride.fareNote', 'Fixed price, no surge. Free cancellation until the driver is on the way.')}
       </Text>
+      </PageSheet>
     </Screen>
   );
 }

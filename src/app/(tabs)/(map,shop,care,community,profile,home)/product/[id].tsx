@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { ScrollView, View, useWindowDimensions } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
 import { useProduct, useProducts } from '@/data/queries';
@@ -13,12 +13,12 @@ import { ltr } from '@/lib/rtl';
 import { openWhatsApp } from '@/lib/whatsapp';
 import { cartCount, useCart } from '@/stores/cart';
 import { useSession } from '@/stores/session';
-import { durations, layout, space, useTheme } from '@/theme';
+import { continuous, durations, layout, space, useTheme } from '@/theme';
 import {
-  Button, ErrorState, Icon, ImagePager, ListRow, Pressable, ProductCard, Screen, SectionHeader, Skeleton, StarRating, Stepper, StickyCTA, STICKY_CTA_SPACE, StockLabel, Text, go, specValue, useTabNav,
+  Button, ErrorState, Icon, ImagePager, ListRow, Pressable, ProductCard, Screen, Section, SectionHeader, Skeleton, StarRating, Stepper, StickyCTA, STICKY_CTA_SPACE, StockLabel, Text, go, specValue, useTabNav,
 } from '@/ui';
 
-const HERO_ASPECT = 393 / 330;
+const HERO_ASPECT = 361 / 310;
 
 export default function ProductPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -26,6 +26,7 @@ export default function ProductPage() {
   const tr = useT();
   const loc = useLocalized();
   const { push } = useTabNav();
+  const { width: win } = useWindowDimensions();
   const q = useProduct(id);
   const p = q.data;
   const similar = useProducts(p ? { category: p.category, subcategory: p.subcategory } : {});
@@ -40,8 +41,7 @@ export default function ProductPage() {
   if (q.isError) return <Screen title="" variant="detail"><ErrorState onRetry={() => q.refetch()} /></Screen>;
   if (!p) {
     return (
-      <Screen title="" variant="hero">
-        <Skeleton height={330} radius={0} />
+      <Screen title="" bigTitle={false} lead={<Skeleton height={330} radius={28} style={{ marginHorizontal: layout.margin, width: 'auto' }} />}>
         <View style={{ padding: layout.margin, gap: 12 }}><Skeleton shape="text" width="80%" height={28} /><Skeleton shape="text" width="30%" height={22} /></View>
       </Screen>
     );
@@ -67,16 +67,22 @@ export default function ProductPage() {
   return (
     <Screen
       title={name}
-      variant="hero"
-      heroHeight={330}
+      variant="detail"
+      bigTitle={false}
+      lead={(
+        // The studio photo keeps its white ground, as a panel on Shop's peach field.
+        <View style={{ marginHorizontal: layout.margin, borderRadius: 28, ...continuous, overflow: 'hidden', backgroundColor: '#FFFFFF' }}>
+          <ImagePager images={p.images} aspect={HERO_ASPECT} width={Math.min(win, 600) - layout.margin * 2} overlayDots={14} onOpen={(i) => go.push(`/covers/photos?product=${p.id}&i=${i}`)} />
+        </View>
+      )}
       headerRight={() => <CartButton />}
       contentBottom={STICKY_CTA_SPACE}
       footer={
         <StickyCTA>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
             <Pressable onPress={ask} feedback="scale" accessibilityRole="button" accessibilityLabel={tr('product.ask', 'Ask us on WhatsApp')}
-              style={{ width: 50, height: 50, borderRadius: 25, backgroundColor: t.colors.bgSelected, alignItems: 'center', justifyContent: 'center' }}>
-              <Icon name="message.fill" size={21} color="accentText" />
+              style={{ width: 50, height: 50, borderRadius: 25, backgroundColor: t.colors.fill, alignItems: 'center', justifyContent: 'center' }}>
+              <Icon name="message.fill" size={21} color="textPrimary" />
             </Pressable>
             {out ? (
               <View style={{ flex: 1 }}><Button label={tr('product.notify', 'Notify me when it’s back')} icon="bell" onPress={() => { haptic.light(); announce(tr('product.notifyOn', 'We’ll let you know')); }} /></View>
@@ -100,11 +106,9 @@ export default function ProductPage() {
         </StickyCTA>
       }
     >
-      <ImagePager images={p.images} aspect={HERO_ASPECT} overlayDots={36} onOpen={(i) => go.push(`/covers/photos?product=${p.id}&i=${i}`)} />
-
-      <Animated.View entering={FadeIn.duration(200)} style={{ marginTop: -24, borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: t.colors.bgPrimary, paddingHorizontal: layout.margin, paddingTop: space.lg, gap: 4, boxShadow: t.scheme === 'dark' ? undefined : '0 -8px 18px rgba(1,52,71,0.07)' }}>
+      <Animated.View entering={FadeIn.duration(200)} style={{ paddingHorizontal: layout.margin, gap: 2 }}>
         <Text variant="footnote" color="textSecondary">{p.brand}</Text>
-        <Text variant="title2" weight="700">{name}</Text>
+        <Text variant="title2" weight="800" style={{ letterSpacing: -0.3 }}>{name}</Text>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, flexWrap: 'wrap', marginTop: 6 }}>
           <Text variant="title2" weight="800" tabular>{ltr(formatMoney(p.priceCents))}</Text>
           {p.compareAtCents ? <Text variant="subheadline" color="textSecondary" tabular style={{ textDecorationLine: 'line-through' }}>{ltr(formatMoney(p.compareAtCents))}</Text> : null}
@@ -122,7 +126,7 @@ export default function ProductPage() {
         {specs.length ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -layout.margin, marginTop: space.md }} contentContainerStyle={{ paddingHorizontal: layout.margin, gap: space.xs }}>
             {specs.map((s) => (
-              <View key={s.key} style={{ minWidth: 80, borderRadius: 14, backgroundColor: t.colors.fill, paddingHorizontal: 12, paddingVertical: 10, gap: 1 }}>
+              <View key={s.key} style={{ minWidth: 80, borderRadius: 18, ...continuous, backgroundColor: t.tints.peach.bg, paddingHorizontal: 14, paddingVertical: 12, gap: 1 }}>
                 <Text variant="headline" weight="700" tabular numberOfLines={1}>{ltr(specValue(s, tr))}</Text>
                 <Text variant="caption1" color="textSecondary" numberOfLines={1}>{loc(s.label)}</Text>
               </View>
@@ -131,15 +135,15 @@ export default function ProductPage() {
         ) : null}
       </Animated.View>
 
-      <View style={{ marginHorizontal: layout.margin, marginTop: space.lg, borderRadius: 16, backgroundColor: t.colors.fill, overflow: 'hidden' }}>
+      <Section style={{ marginTop: space.md }}>
         <ListRow icon="doc.text" title={tr('product.about', 'About')} subtitle={loc(p.description)} subtitleLines={1} onPress={() => info('about')} />
         <ListRow icon="shippingbox" title={tr('product.deliveryShort', 'Delivery')} subtitle={tr('product.deliverySub', 'Beirut 1–2 days · $5')} onPress={() => info('delivery')} />
         <ListRow icon="arrow.uturn.backward" title={tr('product.returnsShort', 'Returns')} subtitle={p.returnable ? tr('product.returns', '14 days if unused') : tr('product.noReturnsShort', 'Hygiene item, no returns once opened')} onPress={() => info('delivery')} />
         <ListRow icon="star.fill" title={tr('product.reviewsShort', 'Reviews')} subtitle={p.rating.count ? tr('product.reviews', '{{n}} reviews', { n: p.rating.count }) : tr('product.noReviewsShort', 'No reviews yet')} onPress={() => info('reviews')} />
-      </View>
+      </Section>
 
       {others.length ? (
-        <View style={{ marginTop: space.xl }}>
+        <View>
           <SectionHeader title={out ? tr('product.similar', 'See similar products') : tr('product.similarShort', 'Similar')} />
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: layout.margin, gap: space.sm }}>
             {others.map((x, i) => <ProductCard key={x.id} product={x} layout="rail" index={i} onPress={() => push(`/product/${x.id}`)} />)}

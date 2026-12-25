@@ -32,7 +32,7 @@ export default function Join() {
     <Sheet title={loc(e.title)} detent={e.priceCents ? 0.56 : 0.44} scroll={!!e.priceCents}
       footer={<Button label={cta} onPress={() => { go.back(); go.push(`/covers/payment?flow=event&event=${e.id}&spots=${spots}&method=${e.priceCents ? m : 'cash'}&total=${total}`); }} />}>
       <Text variant="subheadline" color="textSecondary" numberOfLines={1} style={{ marginHorizontal: layout.margin, marginBottom: space.md }}>
-        {fmtDay(e.startsAt, lang)} · {fmtTime(e.startsAt, lang)} · {where} · {e.priceCents ? ltr(formatMoney(e.priceCents)) : tr('event.free', 'Free')}
+        {fmtDay(e.startsAt, lang)}, {fmtTime(e.startsAt, lang)}, {where}, {e.priceCents ? ltr(formatMoney(e.priceCents)) : tr('event.free', 'Free')}
       </Text>
       {e.priceCents ? (
         <View style={{ gap: space.md }}>
@@ -44,7 +44,7 @@ export default function Join() {
         </View>
       ) : (
         <>
-          <Segmented values={[tr('join.justMe', 'Just me'), tr('join.withCompanion', 'Me + companion')]} icons={['person.fill', 'person.2.fill']} index={companion} onChange={setCompanion} style={{ marginHorizontal: layout.margin, marginBottom: space.sm }} />
+          <Segmented values={[tr('join.justMe', 'Just me'), tr('join.withCompanion', 'Me + companion')]} index={companion} onChange={setCompanion} style={{ marginHorizontal: layout.margin, marginBottom: space.sm }} />
           <Section>
             <ListRow icon="car" title={tr('join.taxiShort', 'Accessible taxi')} subtitle={tr('join.taxiSub', 'We’ll book one to the start')} trailing={{ type: 'node', node: <Switch value={taxi} onValueChange={setTaxi} label={tr('join.taxi', 'I need an accessible taxi')} /> }} />
           </Section>

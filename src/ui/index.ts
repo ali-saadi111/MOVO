@@ -16,6 +16,8 @@ export * from './canvas';
 export * from './celebrate';
 export * from './banner';
 export * from './Screen';
+export * from './PageHeader';
+export * from './tone';
 export * from './Sheet';
 export * from './nav';
 export type { IconName } from './symbols';

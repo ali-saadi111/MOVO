@@ -11,7 +11,7 @@ export default function Account() {
   const mob = useSettings((s) => s.mobility);
   const moves = mob.filter((m) => m !== 'none').map((m) => mobilityLabel(tr, m as Exclude<Mobility, 'none'>)).join(', ') || tr('profile.moveNotSet', 'Not set');
   return (
-    <Screen title={tr('account.title', 'Your account')} variant="detail" grouped>
+    <Screen title={tr('account.title', 'Your account')} variant="detail">
       <Section>
         <ListRow icon="person" title={tr('account.name', 'Name')} trailing={{ type: 'value', text: user?.fullName ?? '' }} />
         <ListRow icon="envelope" title={tr('auth.email', 'Email')} trailing={{ type: 'value', text: user?.email ?? '' }} />

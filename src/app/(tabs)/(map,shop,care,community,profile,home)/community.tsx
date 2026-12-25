@@ -1,6 +1,6 @@
 import { tabRoot } from '@/ui/TabRoot';
 import { useState } from 'react';
-import { ScrollView, View, type LayoutChangeEvent, type NativeScrollEvent } from 'react-native';
+import { ScrollView, View, useWindowDimensions, type LayoutChangeEvent, type NativeScrollEvent } from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -15,7 +15,7 @@ import { haptic } from '@/lib/haptics';
 import { useActivity } from '@/stores/activity';
 import { useCaregiver } from '@/stores/caregiver';
 import { layout, space } from '@/theme';
-import { ActingForBar, CanvasHeader, EmptyState, ErrorState, GlassSurface, Screen, Segmented, Skeleton, go, useTabNav } from '@/ui';
+import { ActingForBar, EmptyState, ErrorState, GlassSurface, Screen, Segmented, Skeleton, go, useTabNav } from '@/ui';
 
 type Filter = 'all' | 'week' | 'free' | 'sports' | 'workshop' | 'meetup';
 
@@ -25,10 +25,13 @@ function Community() {
   const lang = useLang();
   const loc = useLocalized();
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
   const { push } = useTabNav();
   const [tab, setTab] = useState(0);
   const [filter, setFilter] = useState<Filter>('all');
   const [pillsY, setPillsY] = useState(0);
+  /** Height of the field above the sheet: title, switch and banner. */
+  const leadH = Math.round((Math.min(width, 600) - layout.margin * 2 - 24) * 0.52) + 150;
   const [pinned, setPinned] = useState(false);
   const [now] = useState(() => Date.now());
   const ev = useEvents();
@@ -55,7 +58,7 @@ function Community() {
   const join = (id: string) => { if (requireAccount('join', `/sheets/join?event=${id}`)) go.push(`/sheets/join?event=${id}`); };
   const give = (id: string) => { if (requireAccount('donate', `/sheets/donate?campaign=${id}`)) go.push(`/sheets/donate?campaign=${id}`); };
   const pick = (f: Filter) => { haptic.selection(); setFilter(f); };
-  const onScroll = (e: NativeScrollEvent) => { const p = tab === 0 && pillsY > 0 && e.contentOffset.y > pillsY; if (p !== pinned) setPinned(p); };
+  const onScroll = (e: NativeScrollEvent) => { const p = tab === 0 && e.contentOffset.y > leadH + pillsY; if (p !== pinned) setPinned(p); };
 
   const FILTERS: [Filter, string][] = [
     ['all', tr('map.cat.all', 'All')], ['week', tr('comm.thisWeek', 'This week')], ['free', tr('event.free', 'Free')],
@@ -69,19 +72,22 @@ function Community() {
   const groupLabel = { week: tr('comm.thisWeek', 'This week'), next: tr('comm.nextWeek', 'Next week'), later: tr('comm.later', 'Later') };
 
   return (
-    <Screen title={tr('tab.community', 'Community')} variant="canvas" refreshing={q.isRefetching} onRefresh={() => q.refetch()} onScrollEvent={onScroll}
-      header={<CanvasHeader compact title={tr('comm.title', 'Get together')} actions={<CanvasActions />}
-        below={<Segmented values={[tr('comm.activities', 'Activities'), tr('comm.donations', 'Donations')]} index={tab} onChange={(i) => { setTab(i); setPinned(false); }} style={{ height: 40 }} />} />}
+    <Screen title={tr('comm.title', 'Get together')} variant="canvas" refreshing={q.isRefetching} onRefresh={() => q.refetch()} onScrollEvent={onScroll} actions={<CanvasActions />}
+      lead={
+        <>
+          <Segmented values={[tr('comm.activities', 'Activities'), tr('comm.donations', 'Donations')]} index={tab} onChange={(i) => { setTab(i); setPinned(false); }} style={{ marginHorizontal: layout.margin }} />
+          <BannerCarousel slides={[
+            ...(marathon ? [{ key: 'm', image: marathon.image, chips: [fmtDay(marathon.startsAt, lang), tr('event.left', '{{n}} spots left', { n: marathon.spots - marathon.taken })], label: loc(marathon.title), onPress: () => push(`/event/${marathon.id}`) }] : []),
+            ...(firstCampaign ? [{ key: 'c', image: firstCampaign.image, chips: [tr('comm.raisedPct', '{{pct}}% raised', { pct: Math.round((raisedOf(firstCampaign.id, firstCampaign.raisedCents) / firstCampaign.goalCents) * 100) })], label: loc(firstCampaign.title), onPress: () => push(`/campaign/${firstCampaign.id}`) }] : []),
+          ]} />
+        </>
+      }
       overlay={pinned ? (
         <Animated.View entering={FadeIn.duration(160)} exiting={FadeOut.duration(120)} style={{ position: 'absolute', top: 0, start: 0, end: 0 }}>
           <GlassSurface style={{ paddingTop: insets.top + 6, paddingBottom: 8 }}>{pills}</GlassSurface>
         </Animated.View>
       ) : null}>
       <ActingForBar onSwitchBack={() => switchTo(null)} />
-      <BannerCarousel slides={[
-        ...(marathon ? [{ key: 'm', image: marathon.image, chips: [fmtDay(marathon.startsAt, lang), tr('event.left', '{{n}} spots left', { n: marathon.spots - marathon.taken })], label: loc(marathon.title), onPress: () => push(`/event/${marathon.id}`) }] : []),
-        ...(firstCampaign ? [{ key: 'c', image: firstCampaign.image, chips: [tr('comm.raisedPct', '{{pct}}% raised', { pct: Math.round((raisedOf(firstCampaign.id, firstCampaign.raisedCents) / firstCampaign.goalCents) * 100) })], label: loc(firstCampaign.title), onPress: () => push(`/campaign/${firstCampaign.id}`) }] : []),
-      ]} />
 
       {tab === 0 ? (
         <Animated.View key="a" entering={FadeIn.duration(200)}>

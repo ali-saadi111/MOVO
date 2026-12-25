@@ -22,7 +22,7 @@ export default function Settings() {
   const checkIn = { important: tr('checkIn.important', 'Only what’s important'), encouragement: tr('checkIn.encouragement', 'A little encouragement'), keepGoing: tr('checkIn.keepGoing', 'Help me keep going') }[s.checkIn];
   const sw = (label: string, value: boolean, set: (v: boolean) => void) => ({ type: 'node' as const, node: <Switch label={label} value={value} onValueChange={set} /> });
   return (
-    <Screen title={tr('profile.settings', 'Settings')} variant="root" grouped>
+    <Screen title={tr('profile.settings', 'Settings')} variant="root">
       <Section header={tr('settings.seeing', 'Seeing and reading')} footer={tr('settings.displayFooter', 'Text size also follows your iPhone’s setting.')}>
         <ListRow icon="textformat" title={tr('settings.bigText', 'Larger text in Movo')} trailing={sw(tr('settings.bigText', 'Larger text in Movo'), s.textScale > 1, (v) => s.set({ textScale: v ? 1.2 : 1 }))} />
         <ListRow icon="circle.lefthalf.filled" title={tr('settings.contrast', 'Higher contrast')} trailing={sw(tr('settings.contrast', 'Higher contrast'), s.highContrast, (v) => s.set({ highContrast: v }))} />

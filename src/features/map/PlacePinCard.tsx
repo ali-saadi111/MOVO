@@ -11,7 +11,7 @@ import { haptic } from '@/lib/haptics';
 import { ltr } from '@/lib/rtl';
 import { call, directions } from '@/lib/whatsapp';
 import { useActivity } from '@/stores/activity';
-import { continuous, layout, radii, space, useTheme } from '@/theme';
+import { continuous, layout, space, useTheme } from '@/theme';
 import { Icon, IconButton, Pressable, RatingBadge, Text, go, useMobilityFor, type IconName } from '@/ui';
 
 /**
@@ -40,12 +40,12 @@ export function PlacePinCard({ place, onOpen, onClose }: { place: Place; onOpen:
     { icon: 'car.side.fill', label: tr('map.rideShort', 'Ride'), onPress: () => go.push(`/(tabs)/(map)/mobility/plan?mode=ride&to=${place.id}`) },
   ];
   return (
-    <Animated.View entering={FadeIn.duration(200)} exiting={FadeOut.duration(150)} style={{ paddingHorizontal: layout.margin, gap: space.sm }}>
+    <Animated.View entering={FadeIn.duration(200)} exiting={FadeOut.duration(150)} style={{ paddingHorizontal: layout.margin, paddingTop: 6, gap: space.sm }}>
       <Pressable feedback="none" onPress={onOpen} accessibilityRole="button" accessibilityLabel={tr('map.openPlace', 'Open {{name}}', { name: loc(place.name) })} style={{ gap: space.sm }}>
         <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.sm }}>
           <View style={{ flex: 1, gap: 2 }}>
-            <Text variant="title2" numberOfLines={1}>{loc(place.name)}</Text>
-            <Text variant="subheadline" color="textSecondary" numberOfLines={1}>{placeTypeLabel(tr, place.category)} · {loc(place.street)} · {ltr(formatDistance(distanceKm(HERE, place)))}</Text>
+            <Text variant="title2" weight="800" numberOfLines={1}>{loc(place.name)}</Text>
+            <Text variant="subheadline" color="textSecondary" numberOfLines={1}>{placeTypeLabel(tr, place.category)}, {loc(place.street)}, {ltr(formatDistance(distanceKm(HERE, place)))}</Text>
           </View>
           <IconButton icon="xmark" label={tr('common.close', 'Close')} onPress={onClose} size={40} style={{ marginEnd: -8, marginTop: -4 }} />
         </View>
@@ -64,9 +64,9 @@ export function PlacePinCard({ place, onOpen, onClose }: { place: Place; onOpen:
       <View style={{ flexDirection: 'row', gap: space.xs, marginTop: space.xs }}>
         {actions.map((a) => (
           <Pressable key={a.icon} onPress={a.onPress} accessibilityRole="button" accessibilityLabel={a.label}
-            style={{ flex: 1, height: 58, borderRadius: radii.cell, ...continuous, backgroundColor: a.primary ? t.colors.buttonPrimaryBg : t.colors.fill, alignItems: 'center', justifyContent: 'center', gap: 3 }}>
-            <Icon name={a.icon} size={19} weight="semibold" color={a.primary ? { raw: t.colors.buttonPrimaryFg } : 'tint'} effect={a.bounce ? 'bounce' : 'none'} effectKey={a.bounce ? tick : undefined} />
-            <Text variant="caption1" weight="600" numberOfLines={1} style={{ color: a.primary ? t.colors.buttonPrimaryFg : t.colors.tint }}>{a.label}</Text>
+            style={{ flex: 1, height: 60, borderRadius: 20, ...continuous, backgroundColor: a.primary ? t.colors.buttonPrimaryBg : t.colors.fill, alignItems: 'center', justifyContent: 'center', gap: 3 }}>
+            <Icon name={a.icon} size={19} weight="semibold" color={a.primary ? { raw: t.colors.buttonPrimaryFg } : 'textPrimary'} effect={a.bounce ? 'bounce' : 'none'} effectKey={a.bounce ? tick : undefined} />
+            <Text variant="caption1" weight="600" numberOfLines={1} style={{ color: a.primary ? t.colors.buttonPrimaryFg : t.colors.textPrimary }}>{a.label}</Text>
           </Pressable>
         ))}
       </View>

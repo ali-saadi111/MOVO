@@ -8,7 +8,7 @@ import { useEffect, useId } from 'react';
 
 import { useT } from '@/i18n';
 import { brand } from '@/theme/colors';
-import { continuous, layout, space, useTheme } from '@/theme';
+import { continuous, space, useTheme } from '@/theme';
 import { BannerBackdrop, BannerHeadline, go, Icon, Pressable, Text, useScreen, type IconName } from '@/ui';
 
 /** The navy campaign night behind the first screens, full bleed. */

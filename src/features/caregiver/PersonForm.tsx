@@ -1,3 +1,4 @@
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
@@ -11,6 +12,7 @@ import { Button, ChipWrap, Text, TextField } from '@/ui';
 /** Same form in onboarding step 3 and Caregiver › Add a person. */
 export function PersonForm({ onSaved, ctaLabel, gutter = layout.margin }: { onSaved: () => void; ctaLabel: string; gutter?: number }) {
   const tr = useT();
+  const insets = useSafeAreaInsets();
   const add = useCaregiver((s) => s.add);
   const [name, setName] = useState('');
   const [mob, setMob] = useState<Mobility[]>([]);
@@ -30,7 +32,7 @@ export function PersonForm({ onSaved, ctaLabel, gutter = layout.margin }: { onSa
           <ChipWrap options={rels} value={rel} onChange={setRel} />
         </View>
       </ScrollView>
-      <View style={{ paddingHorizontal: gutter }}>
+      <View style={{ paddingHorizontal: gutter, paddingBottom: Math.max(insets.bottom, space.md) }}>
         <Button
           label={ctaLabel}
           disabledReason={name.trim() ? null : tr('person.needName', 'Add their first name')}

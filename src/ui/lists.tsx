@@ -8,32 +8,39 @@ import { Icon } from './Icon';
 import { Pressable } from './Pressable';
 import type { IconName } from './symbols';
 import { Text } from './Text';
+import { useTone, type SectionTone } from './tone';
 
-/** Inset grouped section, iOS standard insets, with header and footer text. */
+/** A titled group of rows, open on the page's sheet and split by hairlines. */
 export function Section({ header, footer, children, style, bare }: { header?: string; footer?: string; children: ReactNode; style?: StyleProp<ViewStyle>; bare?: boolean }) {
   const t = useTheme();
   const items = Children.toArray(children).filter(Boolean);
   return (
-    <View style={[{ marginHorizontal: layout.margin, marginBottom: space.xl }, style]}>
-      {header ? <Text variant="footnote" color="textSecondary" accessibilityRole="header" style={{ marginStart: space.md, marginBottom: 6, textTransform: t.rtl ? 'none' : 'uppercase' }}>{header}</Text> : null}
-      <View style={bare ? null : { backgroundColor: t.colors.bgElevated, borderRadius: radii.cell + 2, ...continuous, overflow: 'hidden', borderWidth: t.scheme === 'dark' || t.highContrast ? 0 : 0 }}>
-        {items.map((child, i) => (
-          <Fragment key={isValidElement(child) && child.key != null ? child.key : i}>
-            {child}
-            {i < items.length - 1 && !bare ? <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: t.colors.separator, marginStart: (isValidElement(child) && (child.props as { icon?: unknown }).icon ? 58 : space.md) }} /> : null}
-          </Fragment>
-        ))}
+    <View style={[{ marginBottom: space.xl }, style]}>
+      {header ? <Text variant="title3" weight="800" accessibilityRole="header" style={{ marginHorizontal: layout.margin, marginBottom: space.xxs, letterSpacing: t.rtl ? 0 : -0.3 }}>{header}</Text> : null}
+      <View>
+        {items.map((child, i) => {
+          const p = isValidElement(child) ? (child.props as { icon?: unknown; leading?: unknown }) : {};
+          return (
+            <Fragment key={isValidElement(child) && child.key != null ? child.key : i}>
+              {child}
+              {i < items.length - 1 && !bare ? <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: t.colors.separator, marginStart: layout.margin + (p.icon || p.leading ? layout.tileIcon + space.sm : 0), marginEnd: layout.margin }} /> : null}
+            </Fragment>
+          );
+        })}
       </View>
-      {footer ? <Text variant="footnote" color="textSecondary" style={{ marginHorizontal: space.md, marginTop: 6 }}>{footer}</Text> : null}
+      {footer ? <Text variant="footnote" color="textSecondary" style={{ marginHorizontal: layout.margin, marginTop: space.xs }}>{footer}</Text> : null}
     </View>
   );
 }
 
-export function IconTile({ icon, tone = 'fill' }: { icon: IconName; tone?: 'fill' | 'brand' | 'danger' }) {
+/** Icon on a soft tile in the section's colour. */
+export function IconTile({ icon, tone = 'fill', tint }: { icon: IconName; tone?: 'fill' | 'danger'; tint?: SectionTone }) {
   const t = useTheme();
+  const page = useTone();
+  const c = t.tints[tint ?? page];
   return (
-    <View style={{ width: layout.tileIcon, height: layout.tileIcon, borderRadius: radii.iconTile, ...continuous, backgroundColor: tone === 'brand' ? t.colors.bgSelected : t.colors.fill, alignItems: 'center', justifyContent: 'center' }}>
-      <Icon name={icon} size={17} color={tone === 'danger' ? 'danger' : 'tint'} rendering="hierarchical" />
+    <View style={{ width: layout.tileIcon, height: layout.tileIcon, borderRadius: radii.iconTile, ...continuous, backgroundColor: tone === 'danger' ? t.colors.fill : c.bg, alignItems: 'center', justifyContent: 'center' }}>
+      <Icon name={icon} size={20} color={tone === 'danger' ? 'danger' : { raw: c.ink }} fill />
     </View>
   );
 }
@@ -45,16 +52,16 @@ export function ListRow({ icon, title, subtitle, trailing = { type: 'chevron' },
 }) {
   const t = useTheme();
   const body = (
-    <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: subtitle ? layout.rowWithSubtitle : layout.rowMin + 4, paddingHorizontal: space.md, paddingVertical: space.xs + 2, gap: space.sm, backgroundColor: selected ? t.colors.bgSelected : undefined }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: subtitle ? 68 : 60, paddingHorizontal: layout.margin, paddingVertical: space.xs + 2, gap: space.sm, backgroundColor: selected ? t.colors.bgSelected : undefined }}>
       {leading ?? (icon ? <IconTile icon={icon} tone={destructive ? 'danger' : 'fill'} /> : null)}
       <View style={{ flex: 1, gap: 2 }}>
-        <Text variant="body" color={destructive ? 'danger' : 'textPrimary'}>{title}</Text>
-        {subtitle ? <Text variant="subheadline" color="textSecondary" numberOfLines={subtitleLines}>{subtitle}</Text> : null}
+        <Text variant="callout" weight="600" color={destructive ? 'danger' : 'textPrimary'}>{title}</Text>
+        {subtitle ? <Text variant="footnote" color="textSecondary" numberOfLines={subtitleLines}>{subtitle}</Text> : null}
       </View>
       {trailing.type === 'chevron' && onPress ? <Icon name="chevron.right" size={14} weight="semibold" color="textTertiary" mirrorInRTL /> : null}
       {trailing.type === 'value' ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: '45%' }}>
-          <Text variant="body" color="textSecondary" numberOfLines={1} tabular>{trailing.text}</Text>
+          <Text variant="subheadline" color="textSecondary" numberOfLines={1} tabular>{trailing.text}</Text>
           {onPress ? <Icon name="chevron.right" size={14} weight="semibold" color="textTertiary" mirrorInRTL /> : null}
         </View>
       ) : null}
@@ -82,7 +89,7 @@ export function ListRow({ icon, title, subtitle, trailing = { type: 'chevron' },
     </Pressable>
   );
   // A tappable row with its own control (a Switch button): keep the control outside the row's button, so buttons never nest.
-  if (trailing.type === 'node') return <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: selected ? t.colors.bgSelected : undefined }}><View style={{ flex: 1 }}>{row}</View><View style={{ paddingEnd: space.md }}>{trailing.node}</View></View>;
+  if (trailing.type === 'node') return <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: selected ? t.colors.bgSelected : undefined }}><View style={{ flex: 1 }}>{row}</View><View style={{ paddingEnd: layout.margin }}>{trailing.node}</View></View>;
   return row;
 }
 

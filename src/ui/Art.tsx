@@ -3,14 +3,13 @@ import { StyleSheet, View, type LayoutChangeEvent, type StyleProp, type ViewStyl
 import Animated, { FadeIn } from 'react-native-reanimated';
 
 import { Image } from 'expo-image';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { isProductPhoto, photoFor } from '@/art/photos';
 import { ProductArt } from '@/art/ProductArt';
 import { SceneArt } from '@/art/SceneArt';
 import type { ImageRef } from '@/data/models';
 import { useLocalized } from '@/i18n';
-import { continuous, radii, useTheme } from '@/theme';
+import { continuous, layout, radii, useTheme } from '@/theme';
 
 /**
  * Shows a real photo when one is bundled for this art key (see art/photos.ts),
@@ -56,16 +55,12 @@ export function ArtImage({ image, aspect, radius = radii.tile, style, tile, edge
   );
 }
 
-/**
- * A campaign or event banner at the top of a hero screen. The banner art has its
- * headline near the top, so it sits fully below the status bar and back button
- * as a rounded card instead of bleeding under them.
- */
-export function BannerHero({ image }: { image: ImageRef }) {
-  const insets = useSafeAreaInsets();
-  return (
-    <View style={{ paddingTop: insets.top + 52, paddingHorizontal: 16 }}>
-      <ArtImage image={image} aspect={16 / 9} radius={24} style={{ boxShadow: '0 14px 32px rgba(1,52,71,0.16)' }} />
-    </View>
-  );
+/** A photo laid on a page's colour field, inside the page margins. */
+export function FieldPhoto({ image }: { image: ImageRef }) {
+  return <View style={{ marginHorizontal: layout.margin }}><ArtImage image={image} aspect={16 / 9} radius={24} edge={false} /></View>;
+}
+
+/** Small square picture that leads a list row: a product, an event or a campaign. */
+export function ProductThumb({ image, size = 52 }: { image: ImageRef; size?: number }) {
+  return <View style={{ width: size }}><ArtImage image={image} aspect={1} tile radius={16} /></View>;
 }

@@ -17,7 +17,7 @@ import { ltr } from '@/lib/rtl';
 import { useActivity } from '@/stores/activity';
 import { layout, space, useTheme } from '@/theme';
 import {
-  ArtImage, Avatar, Button, Celebration, GlowBackdrop, Pressable, PulseRings, SuccessTick, Text, TicketCard, WalletGlyph, go, showBanner,
+  ArtImage, Avatar, Button, Celebration, Pressable, PulseRings, SuccessTick, Text, TicketCard, WalletGlyph, go, showBanner,
 } from '@/ui';
 
 const HOME_ADDRESS = 'Hamra, Makdessi St, Bldg 14';
@@ -61,7 +61,7 @@ export default function Success() {
           [[tr('done.date', 'Date'), dayFmt(p.at)], [tr('done.time', 'Time'), `${fmtTime(p.at, lang)} – ${fmtTime(end, lang)}`]],
           [[tr('done.where', 'Where'), p.where === 'clinic' ? tr('care.atClinic', 'At the clinic') : tr('care.atHome', 'At your home')], [p.method === 'cash' ? tr('pay.header', 'Payment') : tr('done.paid', 'Paid'), p.method === 'cash' ? tr('pay.cashSessionShort', 'Cash at the session') : `${total} · ${paymentLabel(tr, p.method)}`]],
         ]}
-        pass={{ code: p.id || 'BK-1042', label: tr('done.bookingCode', 'Booking code'), lines: [[svc ? tr('care.minutes', '{{n}} min', { n: svc.minutes }) : '', 'clock.fill'], [tr('done.showThis', 'Show this if asked'), 'qrcode']] }}
+        pass={{ code: (p.id || 'BK-1042').toUpperCase().replace('_', '-'), label: tr('done.bookingCode', 'Booking code'), lines: [[svc ? tr('care.minutes', '{{n}} min', { n: svc.minutes }) : '', 'clock.fill'], [tr('done.showThis', 'Show this if asked'), 'qrcode']] }}
         footer={{ icon: 'mappin', text: p.where === 'clinic' && sp.clinic ? loc(sync.place(sp.clinic.placeId)?.street ?? { en: '', ar: '' }) : HOME_ADDRESS }}
       />
     ) : null;
@@ -185,19 +185,18 @@ export default function Success() {
   }, [flow, at, tr, lang]);
 
   return (
-    <View style={{ flex: 1, backgroundColor: t.colors.bgGrouped, paddingTop: insets.top, paddingBottom: Math.max(insets.bottom, space.md) }}>
-      <GlowBackdrop />
-      <ScrollView contentContainerStyle={{ paddingTop: space.xxl, paddingBottom: space.lg }} showsVerticalScrollIndicator={false}>
-        <View style={{ alignItems: 'center', gap: space.sm, paddingHorizontal: layout.margin, marginBottom: space.xl }}>
+    <View style={{ flex: 1, backgroundColor: t.fields.mint.bg, paddingTop: insets.top, paddingBottom: Math.max(insets.bottom, space.md) }}>
+      <ScrollView contentContainerStyle={{ paddingTop: space.lg, paddingBottom: space.lg }} showsVerticalScrollIndicator={false}>
+        <View style={{ alignItems: 'center', gap: space.sm, paddingHorizontal: layout.margin, marginBottom: space.lg }}>
           <View style={{ width: 120, height: 120, alignItems: 'center', justifyContent: 'center', marginBottom: space.xs }}>
-            <View style={{ position: 'absolute', width: 120, height: 120, borderRadius: 60, backgroundColor: 'rgba(34,211,156,0.18)' }} />
+            <View style={{ position: 'absolute', width: 120, height: 120, borderRadius: 60, backgroundColor: t.scheme === 'dark' ? 'rgba(34,211,156,0.18)' : 'rgba(255,255,255,0.45)' }} />
             <PulseRings size={96} />
             <Celebration size={300} />
             <SuccessTick size={84} />
           </View>
           <Animated.View entering={t.reduceMotion ? undefined : FadeInDown.delay(300).springify().damping(24).stiffness(170)} style={{ alignItems: 'center', gap: 4 }}>
-            <Text variant="title1" weight="800" align="center" accessibilityRole="header" style={{ color: t.colors.accentText }}>{title}</Text>
-            {subtitle ? <Text variant="subheadline" color="textSecondary" align="center">{subtitle}</Text> : null}
+            <Text display align="center" accessibilityRole="header" maxFontSizeMultiplier={1.3} style={{ fontSize: 34, lineHeight: t.rtl ? 48 : 40, letterSpacing: t.rtl ? 0 : -0.8, color: t.fields.mint.ink }}>{title}</Text>
+            {subtitle ? <Text variant="headline" weight="600" align="center">{subtitle}</Text> : null}
           </Animated.View>
         </View>
         {ticket}

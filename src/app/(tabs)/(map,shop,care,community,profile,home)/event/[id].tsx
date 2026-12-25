@@ -14,7 +14,7 @@ import { formatMoney } from '@/lib/money';
 import { ltr } from '@/lib/rtl';
 import { useActivity } from '@/stores/activity';
 import { layout, space, useTheme } from '@/theme';
-import { BannerHero, Button, ErrorState, IconButton, ListRow, Pressable, RatingBadge, Screen, Skeleton, StickyCTA, STICKY_CTA_SPACE, Text, go, showBanner, useTabNav } from '@/ui';
+import { Button, ErrorState, FieldPhoto, IconButton, ListRow, Pressable, RatingBadge, Screen, Section, Skeleton, StickyCTA, STICKY_CTA_SPACE, Text, go, showBanner, useTabNav } from '@/ui';
 
 /** One screen: banner, info card with fact tiles, short About, rows that open details, Join in the bar. */
 export default function EventPage() {
@@ -28,12 +28,12 @@ export default function EventPage() {
   const mine = useActivity((s) => s.events.find((e) => e.eventId === id));
   const e = q.data;
   if (q.isError) return <Screen title=""><ErrorState onRetry={() => q.refetch()} /></Screen>;
-  if (!e) return <Screen title="" variant="hero"><Skeleton height={221} radius={0} /></Screen>;
+  if (!e) return <Screen title=""><Skeleton height={221} /></Screen>;
   const venue = sync.place(e.venuePlaceId);
   const left = Math.max(0, e.spots - e.taken);
   const full = left <= 0;
   const price = e.priceCents ? ltr(formatMoney(e.priceCents)) : tr('event.free', 'Free');
-  const when = `${fmtLongDay(e.startsAt, lang)} · ${fmtTime(e.startsAt, lang)}–${fmtTime(e.endsAt, lang)}`;
+  const when = `${fmtLongDay(e.startsAt, lang)}, ${fmtTime(e.startsAt, lang)}–${fmtTime(e.endsAt, lang)}`;
   const join = () => { if (requireAccount('join', `/sheets/join?event=${e.id}`)) go.push(`/sheets/join?event=${e.id}`); };
   const info = (kind: string) => go.push(`/sheets/community-info?event=${e.id}&kind=${kind}`);
   const ticket = () => mine && go.push(`/covers/success?flow=event&event=${e.id}&id=${mine.code}&method=cash`);
@@ -41,7 +41,7 @@ export default function EventPage() {
   const calendar = () => { haptic.success(); showBanner({ icon: 'calendar.badge.plus', tone: 'mint', title: tr('event.calAdded', 'Added to your calendar'), body: when }); };
 
   return (
-    <Screen title={loc(e.title)} variant="hero" heroHeight={300} contentBottom={STICKY_CTA_SPACE}
+    <Screen title={loc(e.title)} variant="detail" contentBottom={STICKY_CTA_SPACE}
       headerRight={() => (
         <View style={{ flexDirection: 'row', gap: space.xs }}>
           <IconButton icon="calendar.badge.plus" label={tr('event.addCal', 'Add to calendar')} size={44} onPress={calendar} />
@@ -66,12 +66,11 @@ export default function EventPage() {
             </View>
           )}
         </StickyCTA>
-      }>
-      <BannerHero image={e.image} />
-      <Animated.View entering={FadeIn.duration(200)} style={{ paddingHorizontal: layout.margin, paddingTop: space.md }}>
-        <Text variant="footnote" weight="600" color="accentText" tabular>{when}</Text>
-        <Text variant="title2" weight="700" style={{ marginTop: 2 }}>{loc(e.title)}</Text>
-        <Text variant="subheadline" color="textSecondary" style={{ marginTop: 2 }}>{loc(e.area)} · {tr('event.byShort', 'Sponsored by {{s}}', { s: e.sponsor })}</Text>
+      }
+      lead={<FieldPhoto image={e.image} />}>
+      <Animated.View entering={FadeIn.duration(200)} style={{ paddingHorizontal: layout.margin }}>
+        <Text variant="headline" weight="800" tabular>{when}</Text>
+        <Text variant="subheadline" color="textSecondary" style={{ marginTop: 2 }}>{loc(e.area)}, {tr('event.byShort', 'Sponsored by {{s}}', { s: e.sponsor })}</Text>
         <FactTiles items={[
           { value: price, label: tr('event.entry', 'Entry') },
           { value: full ? tr('event.fullShort', 'Full') : tr('comm.left', '{{n}} left', { n: left }), label: tr('event.ofSpots', 'of {{n}} spots', { n: e.spots }), bar: e.taken / e.spots },
@@ -82,11 +81,11 @@ export default function EventPage() {
           <Text variant="subheadline" weight="600" color="accentText">{tr('common.more', 'More')}</Text>
         </Pressable>
       </Animated.View>
-      <View style={{ marginHorizontal: layout.margin, marginTop: space.lg, borderRadius: 16, backgroundColor: t.colors.fill, overflow: 'hidden' }}>
+      <Section style={{ marginTop: space.md }}>
         {venue ? <ListRow leading={<RatingBadge level={venue.rating.level} size="mini" />} title={loc(venue.name)} subtitle={ratingLabel(tr, venue.rating.level)} onPress={() => push(`/place/${venue.id}`)} /> : null}
         <ListRow icon="car" title={tr('event.gettingThere', 'Getting there')} subtitle={loc(e.gettingThere)} subtitleLines={1} onPress={() => info('there')} />
         {mine ? <ListRow icon="xmark.circle.fill" destructive title={tr('event.cantMake', 'I can’t make it')} onPress={() => go.push(`/sheets/confirm?kind=leaveEvent&id=${e.id}`)} /> : null}
-      </View>
+      </Section>
     </Screen>
   );
 }

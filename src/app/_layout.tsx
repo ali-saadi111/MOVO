@@ -9,6 +9,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import '@/i18n';
 import { LaunchOverlay } from '@/features/loading/LaunchOverlay';
 import { PreviewChrome } from '@/features/preview/PreviewChrome';
+import { webDir } from '@/lib/rtl';
 import { useSettingsHydrated } from '@/stores/settings';
 import { useTheme } from '@/theme';
 import { fontFiles } from '@/theme/fonts';
@@ -39,7 +40,7 @@ export default function RootLayout() {
         <QueryClientProvider client={queryClient}>
           <ThemeProvider value={navTheme}>
             <PreviewChrome>
-              <View style={{ flex: 1, direction: t.rtl ? 'rtl' : 'ltr' }}>
+              <View {...webDir(t.rtl)} style={{ flex: 1, direction: t.rtl ? 'rtl' : 'ltr' }}>
                 <StatusBar style={t.scheme === 'dark' ? 'light' : 'dark'} />
                 <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: t.colors.bgPrimary } }}>
                   <Stack.Screen name="(onboarding)" />

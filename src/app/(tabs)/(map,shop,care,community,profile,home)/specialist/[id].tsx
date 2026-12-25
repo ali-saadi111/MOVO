@@ -13,8 +13,8 @@ import { fmtTime, fmtWeekday } from '@/lib/dates';
 import { haptic } from '@/lib/haptics';
 import { formatMoney } from '@/lib/money';
 import { ltr } from '@/lib/rtl';
-import { continuous, layout, space, useTheme } from '@/theme';
-import { Avatar, Button, ErrorState, Icon, ListRow, Pressable, Screen, Section, Skeleton, StickyCTA, STICKY_CTA_SPACE, Text, go } from '@/ui';
+import { continuous, layout, radii, space, useTheme } from '@/theme';
+import { Avatar, Button, ErrorState, Icon, ListRow, Pressable, Screen, Section, SectionHeader, Skeleton, StickyCTA, STICKY_CTA_SPACE, Text, go } from '@/ui';
 
 /** Specialist profile on about one screen: who, which service, when they're free. Longer details open in sheets. */
 export default function SpecialistProfile() {
@@ -38,11 +38,11 @@ export default function SpecialistProfile() {
   const where = whereFor(s, whereParam ?? draft.where);
   const open = (kind: string) => go.push(`/sheets/specialist-info?id=${s.id}&kind=${kind}`);
   const pickService = (sid: string) => { haptic.selection(); setDraft({ service: sid }); };
-  const placeLine = [s.homeVisit ? tr('care.visits', 'Home visits') : null, clinic ? loc(clinic.name) : null].filter(Boolean).join(' · ');
+  const placeLine = [s.homeVisit ? tr('care.visits', 'Home visits') : null, clinic ? loc(clinic.name) : null].filter(Boolean).join(', ');
   const enter = (i: number) => (t.reduceMotion ? undefined : FadeInDown.delay(i * 40).springify().damping(24).stiffness(180));
 
   return (
-    <Screen title={name} variant="detail" grouped contentBottom={STICKY_CTA_SPACE}
+    <Screen title={name} variant="detail" contentBottom={STICKY_CTA_SPACE}
       footer={
         <StickyCTA>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
@@ -53,45 +53,44 @@ export default function SpecialistProfile() {
             <View style={{ flex: 1 }}><Button label={tr('care.chooseTime', 'Choose a time')} onPress={() => book(s.id, { service: svc.id, where })} /></View>
           </View>
         </StickyCTA>
-      }>
-      {/* Who */}
-      <Animated.View entering={enter(0)} style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: layout.margin, paddingTop: space.md }}>
-        <Avatar name={s.name} hue={s.avatarHue} size={84} photo={specialistPhoto(s.id)} />
-        <View style={{ flex: 1, gap: 2 }}>
-          <Text variant="title2" weight="800" numberOfLines={2}>{name}</Text>
-          <Text variant="subheadline" color="textSecondary" numberOfLines={1}>{loc(s.profession)} · {s.areas.slice(0, 2).join(', ')}</Text>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', marginTop: 4, backgroundColor: t.colors.bgSelected, paddingHorizontal: 8, height: 24, borderRadius: 12 }}>
-            <Icon name="checkmark.seal.fill" size={13} color="accentText" />
-            <Text variant="caption1" weight="700" color="accentText">{tr('care.verified', 'Verified by Movo')}</Text>
-          </View>
-        </View>
-      </Animated.View>
-
-      {/* Facts */}
-      <Animated.View entering={enter(1)} style={{ flexDirection: 'row', marginHorizontal: layout.margin, marginTop: space.md, paddingVertical: space.sm, borderRadius: 18, ...continuous, backgroundColor: t.colors.bgElevated }}>
-        {([
-          [s.stars.toFixed(1), tr('care.reviewsShort', '{{n}} reviews', { n: s.reviewCount }), true],
-          [String(s.years), tr('care.yearsShort', 'years'), false],
-          [`${(Math.round(x.patients / 10) * 10).toLocaleString('en')}+`, tr('care.helpedShort', 'people helped'), false],
-        ] as [string, string, boolean][]).map(([v, l, star], i) => (
-          <Pressable key={l} feedback={star ? 'highlight' : 'none'} onPress={star ? () => open('reviews') : undefined} disabled={!star} accessibilityLabel={`${v} ${l}`}
-            style={{ flex: 1, alignItems: 'center', gap: 1, borderStartWidth: i ? 1 : 0, borderColor: t.colors.separator }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-              {star ? <Icon name="star.fill" size={14} color="accent" /> : null}
-              <Text variant="headline" weight="800" tabular>{v}</Text>
+      }
+      lead={
+        <>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: layout.margin }}>
+            <Avatar name={s.name} hue={s.avatarHue} size={92} photo={specialistPhoto(s.id)} />
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text variant="headline" weight="700" numberOfLines={1}>{loc(s.profession)}</Text>
+              <Text variant="subheadline" numberOfLines={1}>{s.areas.slice(0, 2).join(', ')}</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 4 }}>
+                <Icon name="checkmark.seal.fill" size={16} color="textPrimary" />
+                <Text variant="subheadline" weight="700">{tr('care.verified', 'Verified by Movo')}</Text>
+              </View>
             </View>
-            <Text variant="caption1" color="textSecondary" numberOfLines={1}>{l}</Text>
-          </Pressable>
-        ))}
-      </Animated.View>
-
-      <Animated.View entering={enter(2)} style={{ paddingHorizontal: layout.margin, paddingTop: space.md, gap: space.sm }}>
-        <Text variant="headline">{loc(x.tagline)}</Text>
+          </View>
+          <View style={{ flexDirection: 'row', marginHorizontal: layout.margin, paddingVertical: 14, borderRadius: radii.card, ...continuous, backgroundColor: t.colors.bgElevated }}>
+            {([
+              [s.stars.toFixed(1), tr('care.reviewsShort', '{{n}} reviews', { n: s.reviewCount }), true],
+              [String(s.years), tr('care.yearsShort', 'years'), false],
+              [`${(Math.round(x.patients / 10) * 10).toLocaleString('en')}+`, tr('care.helpedShort', 'people helped'), false],
+            ] as [string, string, boolean][]).map(([v, l, star], i) => (
+              <Pressable key={l} feedback={star ? 'highlight' : 'none'} onPress={star ? () => open('reviews') : undefined} disabled={!star} accessibilityLabel={`${v} ${l}`}
+                style={{ flex: 1, alignItems: 'center', gap: 1, borderStartWidth: i ? 1 : 0, borderColor: t.colors.separator }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                  {star ? <Icon name="star.fill" size={15} color="accent" /> : null}
+                  <Text variant="title3" weight="800" tabular>{v}</Text>
+                </View>
+                <Text variant="caption1" color="textSecondary" numberOfLines={1}>{l}</Text>
+              </Pressable>
+            ))}
+          </View>
+        </>
+      }>
+      <Animated.View entering={enter(2)} style={{ paddingHorizontal: layout.margin, gap: space.sm }}>
+        <Text variant="headline" weight="700">{loc(x.tagline)}</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
           {x.focus.map((f) => (
-            <View key={f.label.en} style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, height: 28, borderRadius: 14, backgroundColor: t.colors.bgSelected }}>
-              <Icon name={f.icon} size={13} color="accentText" fill />
-              <Text variant="caption1" weight="600" color="accentText">{loc(f.label)}</Text>
+            <View key={f.label.en} style={{ paddingHorizontal: 13, height: 32, justifyContent: 'center', borderRadius: 16, backgroundColor: t.tints.lilac.bg }}>
+              <Text variant="footnote" weight="700" style={{ color: t.tints.lilac.ink }}>{loc(f.label)}</Text>
             </View>
           ))}
         </View>
@@ -104,18 +103,18 @@ export default function SpecialistProfile() {
           return (
             <ListRow key={sv.id} title={loc(sv.name)} subtitle={tr('care.minutes', '{{n}} min', { n: sv.minutes })} onPress={() => pickService(sv.id)}
               accessibilityLabel={`${loc(sv.name)}, ${sv.minutes} min, ${formatMoney(sv.priceCents)}`}
-              leading={<View style={{ width: 22, height: 22, borderRadius: 11, borderWidth: on ? 7 : 2, borderColor: on ? t.colors.accent : t.colors.separator }} />}
+              leading={<View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: on ? 7 : 2, borderColor: on ? t.colors.accent : t.colors.separator }} />}
               trailing={{ type: 'node', node: <Text variant="headline" tabular>{ltr(formatMoney(sv.priceCents))}</Text> }} />
           );
         })}
       </Section>
 
       {/* When */}
-      <Text variant="footnote" color="textSecondary" style={{ marginHorizontal: layout.margin + space.md, marginBottom: 6, textTransform: t.rtl ? 'none' : 'uppercase' }}>{tr('care.nextFree', 'Next free')}</Text>
+      <SectionHeader title={tr('care.nextFree', 'Next free')} style={{ marginBottom: space.xs }} />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: layout.margin, gap: space.xs }}>
         {!free ? [0, 1, 2, 3].map((i) => <Skeleton key={i} width={64} height={52} radius={14} />) : free.length ? free.map((at) => (
           <Pressable key={at} feedback="scale" onPress={() => book(s.id, { at, service: svc.id, where })} accessibilityRole="button" accessibilityLabel={tr('care.bookAt', 'Book {{name}} at {{time}}', { name, time: `${fmtWeekday(at, lang)} ${fmtTime(at, lang)}` })}
-            style={{ minWidth: 64, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 14, ...continuous, backgroundColor: t.colors.bgElevated, alignItems: 'center' }}>
+            style={{ minWidth: 72, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 18, ...continuous, backgroundColor: t.colors.fill, alignItems: 'center' }}>
             <Text variant="headline" tabular>{fmtTime(at, lang)}</Text>
             <Text variant="caption1" color="textSecondary">{fmtWeekday(at, lang)}</Text>
           </Pressable>
@@ -123,12 +122,12 @@ export default function SpecialistProfile() {
       </ScrollView>
 
       {/* Details, each in a sheet */}
-      <Section style={{ marginTop: space.lg }}>
+      <Section style={{ marginTop: space.md }}>
         <ListRow icon="info.circle" title={tr('care.aboutName', 'About {{name}}', { name: first })} subtitle={loc(s.bio)} subtitleLines={1} onPress={() => open('about')} />
         <ListRow icon="list.bullet" title={tr('care.howItGoes', 'How a session goes')} subtitle={x.steps.map(([h]) => loc(h)).join(', ')} subtitleLines={1} onPress={() => open('steps')} />
         <ListRow icon="mappin" title={tr('care.whereSees', 'Where {{name}} sees you', { name: first })} subtitle={placeLine} subtitleLines={1} onPress={() => open('where')} />
         <ListRow icon="graduationcap.fill" title={tr('care.credentials', 'Credentials')} subtitle={loc(x.degree)} subtitleLines={1} onPress={() => open('credentials')} />
-        <ListRow icon="quote.opening" title={tr('place.reviews', 'Reviews')} subtitle={`${s.stars.toFixed(1)} · “${s.reviews[0]?.text ?? ''}”`} subtitleLines={1} onPress={() => open('reviews')} />
+        <ListRow icon="quote.opening" title={tr('place.reviews', 'Reviews')} subtitle={`“${s.reviews[0]?.text ?? ''}”`} subtitleLines={1} onPress={() => open('reviews')} />
       </Section>
     </Screen>
   );

@@ -33,8 +33,8 @@ export default function SpecialistList() {
   const toggle = (v: string) => setF((c) => (c.includes(v) ? c.filter((x) => x !== v) : [...c, v]));
   const area = careAddress(draft.addr).sub.split(',')[0];
   return (
-    <Screen title={serviceLabel(tr, kind)} variant="root" headerRight={() => <LocationPill label={area} onPress={() => go.push('/sheets/care-edit?kind=address')} />} refreshing={q.isRefetching} onRefresh={() => q.refetch()}>
-      <Segmented style={{ marginHorizontal: layout.margin, marginTop: space.xs, marginBottom: space.xs }} values={[tr('care.homeVisit', 'Home visit'), tr('care.clinic', 'At the clinic')]} icons={['house.fill', 'building.2']} index={where === 'home' ? 0 : 1} onChange={(i) => pickWhere(i === 0 ? 'home' : 'clinic')} />
+    <Screen title={serviceLabel(tr, kind)} variant="root" headerRight={() => <LocationPill label={area} onPress={() => go.push('/sheets/care-edit?kind=address')} />} refreshing={q.isRefetching} onRefresh={() => q.refetch()}
+      lead={<Segmented style={{ marginHorizontal: layout.margin }} values={[tr('care.homeVisit', 'Home visit'), tr('care.clinic', 'At the clinic')]} index={where === 'home' ? 0 : 1} onChange={(i) => pickWhere(i === 0 ? 'home' : 'clinic')} />}>
       <ChipRow multi options={[{ value: 'price', label: tr('care.f.price', 'Under $30') }, { value: 'en', label: tr('care.f.lang', 'Speaks English') }, { value: 'f', label: tr('care.f.gender', 'Woman specialist') }, { value: 'rating', label: tr('care.f.rating', 'Rating 4+') }]} value={f} onChange={toggle} style={{ marginBottom: space.xs }} />
       {q.isLoading ? (
         <View style={{ paddingHorizontal: layout.margin, gap: space.lg, marginTop: space.sm }}>{[0, 1, 2].map((i) => <View key={i} style={{ flexDirection: 'row', gap: 12 }}><Skeleton shape="circle" width={52} height={52} /><View style={{ flex: 1, gap: 8 }}><Skeleton shape="text" width="60%" /><Skeleton shape="text" width="40%" /></View></View>)}</View>

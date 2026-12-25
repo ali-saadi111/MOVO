@@ -1,21 +1,14 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { View, type StyleProp, type ViewStyle } from 'react-native';
+import { View } from 'react-native';
 import Animated, { FadeInDown, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 
-import { useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
-import { useSession } from '@/stores/session';
 import { continuous, layout, radii, space, springs, useTheme, type ColorTokens } from '@/theme';
-import { ArtImage } from './Art';
-import { Avatar } from './domain';
-import { CountUp } from './feedback';
 import { Icon } from './Icon';
 import { Pressable } from './Pressable';
 import type { IconName } from './symbols';
 import { Text } from './Text';
-import { useScreen } from './size';
 import { edges } from '@/lib/rtl';
-import type { ImageRef } from '@/data/models';
 
 export type Tone = 'mint' | 'mist' | 'sand' | 'navy';
 
@@ -38,78 +31,14 @@ export function RoundButton({ icon, label, onPress, dot, count, shake }: { icon:
   }, [shake, r, t.reduceMotion]);
   const s = useAnimatedStyle(() => ({ transform: [{ rotate: `${r.value}deg` }] }));
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: t.colors.bgElevated, alignItems: 'center', justifyContent: 'center', boxShadow: t.scheme === 'dark' ? undefined : '0 4px 14px rgba(1,52,71,0.08)' }}>
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: t.colors.bgElevated, alignItems: 'center', justifyContent: 'center' }}>
       <Animated.View style={s}><Icon name={icon} size={20} weight="medium" color="textPrimary" /></Animated.View>
       {count ? (
-        <View style={{ position: 'absolute', top: 4, ...edges(t.rtl, { end: 2 }), minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, backgroundColor: t.colors.blockSand, alignItems: 'center', justifyContent: 'center' }}>
-          <Text variant="caption2" weight="700" tabular style={{ color: t.colors.blockSandInk }} maxFontSizeMultiplier={1.2}>{count}</Text>
+        <View style={{ position: 'absolute', top: 4, ...edges(t.rtl, { end: 2 }), minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, backgroundColor: t.colors.buttonPrimaryBg, alignItems: 'center', justifyContent: 'center' }}>
+          <Text variant="caption2" weight="700" tabular style={{ color: t.colors.buttonPrimaryFg }} maxFontSizeMultiplier={1.2}>{count}</Text>
         </View>
-      ) : dot ? <View style={{ position: 'absolute', top: 12, ...edges(t.rtl, { end: 13 }), width: 9, height: 9, borderRadius: 5, backgroundColor: t.colors.accent, borderWidth: 1.5, borderColor: t.colors.bgElevated }} /> : null}
+      ) : dot ? <View style={{ position: 'absolute', top: 11, ...edges(t.rtl, { end: 12 }), width: 9, height: 9, borderRadius: 5, backgroundColor: '#E5484D', borderWidth: 1.5, borderColor: t.colors.bgElevated }} /> : null}
     </Pressable>
-  );
-}
-
-/** Tab-root header: avatar and greeting, round actions, then a big display title. */
-export function CanvasHeader({ title, actions, below, compact, titleAside }: { title: string; actions?: ReactNode; below?: ReactNode; /** Title and actions on one row, no greeting (busy screens like the shop). */ compact?: boolean; /** Small control on the title's row, e.g. a segmented switch. */ titleAside?: ReactNode }) {
-  const t = useTheme();
-  const tr = useT();
-  const user = useSession((s) => s.user);
-  if (compact) {
-    return (
-      <View style={{ paddingHorizontal: layout.margin, gap: space.sm, marginBottom: space.sm }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 48 }}>
-          <Text variant="largeTitle" display accessibilityRole="header" numberOfLines={1} style={{ flex: 1, fontSize: 28, lineHeight: 34, letterSpacing: -0.4, fontWeight: '700' }}>{title}</Text>
-          <View style={{ flexDirection: 'row', gap: space.xs }}>{actions}</View>
-        </View>
-        {below}
-      </View>
-    );
-  }
-  return (
-    <View style={{ paddingHorizontal: layout.margin, gap: space.lg, marginBottom: space.lg }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 48 }}>
-        {user ? <Avatar name={user.fullName} size={44} /> : (
-          <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: t.colors.blockNavy, alignItems: 'center', justifyContent: 'center' }}>
-            <Icon name="hand.wave" size={20} color={{ raw: t.colors.accent }} />
-          </View>
-        )}
-        <View style={{ flex: 1 }}>
-          <Text variant="headline" weight="700" numberOfLines={1}>{user ? tr('canvas.hi', 'Hi, {{name}}', { name: user.firstName }) : tr('canvas.hiGuest', 'Hi there')}</Text>
-        </View>
-        <View style={{ flexDirection: 'row', gap: space.xs }}>{actions}</View>
-      </View>
-      {titleAside ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, marginTop: -space.xs }}>
-          <Text variant="largeTitle" display accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ flex: 1, fontSize: 26, lineHeight: 32, letterSpacing: -0.4, fontWeight: '700' }}>{title}</Text>
-          {titleAside}
-        </View>
-      ) : <Text variant="largeTitle" display accessibilityRole="header" style={{ fontSize: 28, lineHeight: 34, letterSpacing: -0.4, fontWeight: '700' }}>{title}</Text>}
-      {below}
-    </View>
-  );
-}
-
-/** Big-number tile in a colour block. */
-export function StatTile({ value, label, icon, tone = 'mist', format = String, index = 0, onPress, style }: { value: number; label: string; icon: IconName; tone?: Tone; format?: (n: number) => string; index?: number; onPress?: () => void; style?: StyleProp<ViewStyle> }) {
-  const t = useTheme();
-  const c = toneColors(t.colors, tone);
-  const { narrow, fit } = useScreen();
-  // Same height for every tile in a row, so a row of stats reads as one even band.
-  const body = (
-    <View style={{ flex: 1, height: fit(132), overflow: 'hidden', borderRadius: radii.tile, ...continuous, backgroundColor: t.colors.bgElevated, borderWidth: 1, borderColor: t.colors.separator, padding: narrow ? space.sm + 4 : space.md, justifyContent: 'space-between', gap: space.sm }}>
-      <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: c.bg, alignItems: 'center', justifyContent: 'center' }}>
-        <Icon name={icon} size={16} weight="semibold" color={{ raw: c.ink }} />
-      </View>
-      <View>
-        <CountUp to={value} format={format} variant="largeTitle" style={{ color: t.colors.textPrimary, fontSize: narrow ? 26 : 30, lineHeight: narrow ? 30 : 34, fontWeight: '800', letterSpacing: -0.5 }} />
-        <Text variant="footnote" weight="500" color="textSecondary" numberOfLines={2} style={{ fontSize: narrow ? 12 : 13, lineHeight: narrow ? 15 : 17, height: narrow ? 30 : 34 }}>{label}</Text>
-      </View>
-    </View>
-  );
-  return (
-    <Animated.View entering={FadeInDown.delay(80 + index * 70).springify().damping(18).stiffness(180)} style={[{ flex: 1 }, style]}>
-      {onPress ? <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${format(value)} ${label}`} style={{ flex: 1 }}>{body}</Pressable> : body}
-    </Animated.View>
   );
 }
 
@@ -159,31 +88,6 @@ export function BlockCard({ tone, eyebrow, title, body, art, onPress, footer, in
   );
 }
 
-/** Rounded colour tile for a category or service, icon in a circle. */
-export function BlockTile({ tone, icon, label, sub, onPress, index = 0 }: { tone: Tone; icon: IconName; label: string; sub?: string; onPress: () => void; index?: number }) {
-  const t = useTheme();
-  const c = toneColors(t.colors, tone);
-  const { narrow, fit } = useScreen();
-  return (
-    <Animated.View entering={FadeInDown.delay(120 + index * 50).springify().damping(18).stiffness(180)} style={{ width: '48%', flexGrow: 1 }}>
-      <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={{ height: fit(140), overflow: 'hidden', borderRadius: radii.tile, ...continuous, backgroundColor: t.colors.bgElevated, borderWidth: 1, borderColor: t.colors.separator, padding: narrow ? space.sm + 4 : space.md, justifyContent: 'space-between', gap: space.xs }}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-          <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c.bg, alignItems: 'center', justifyContent: 'center' }}>
-            <Icon name={icon} size={21} weight="semibold" color={{ raw: c.ink }} />
-          </View>
-          <Icon name="arrow.up.right" size={15} weight="semibold" color="textSecondary" mirrorInRTL />
-        </View>
-        <View>
-          <Text variant="headline" weight="700" numberOfLines={2} style={{ fontSize: narrow ? 15 : 16, lineHeight: narrow ? 19 : 20 }}>{label}</Text>
-          {sub ? <Text variant="footnote" color="textSecondary" numberOfLines={1} style={{ marginTop: 2 }}>{sub}</Text> : null}
-        </View>
-      </Pressable>
-    </Animated.View>
-  );
-}
-
-export const TONES: Tone[] = ['mint', 'sand', 'mist', 'navy'];
-
 /** Two to four options in a capsule; the selected one sits on a navy pill that springs across. */
 export function PillToggle({ values, index, onChange }: { values: string[]; index: number; onChange: (i: number) => void }) {
   const t = useTheme();
@@ -193,7 +97,7 @@ export function PillToggle({ values, index, onChange }: { values: string[]; inde
   const seg = w ? (w - 8) / values.length : 0;
   const pill = useAnimatedStyle(() => ({ width: seg, transform: [{ translateX: (t.rtl ? -1 : 1) * x.value * seg }] }));
   return (
-    <View accessibilityRole="tablist" onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ height: 52, borderRadius: 26, backgroundColor: t.colors.bgElevated, padding: 4, flexDirection: 'row', borderWidth: 1, borderColor: t.colors.separator }}>
+    <View accessibilityRole="tablist" onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ height: 52, borderRadius: 26, backgroundColor: t.colors.fill, padding: 4, flexDirection: 'row' }}>
       {w ? <Animated.View style={[{ position: 'absolute', top: 4, bottom: 4, ...edges(t.rtl, { start: 4 }), borderRadius: 22, backgroundColor: t.colors.buttonPrimaryBg }, pill]} /> : null}
       {values.map((v, i) => (
         <Pressable key={v} feedback="none" onPress={() => { haptic.selection(); onChange(i); }} accessibilityRole="tab" accessibilityState={{ selected: i === index }} style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
@@ -204,25 +108,3 @@ export function PillToggle({ values, index, onChange }: { values: string[]; inde
   );
 }
 
-/** A wide promo banner with its picture shown whole, and a caption row under it. */
-export function PromoBanner({ image, eyebrow, title, meta, onPress, index = 0 }: { image: ImageRef; eyebrow?: string; title: string; meta?: string; onPress?: () => void; index?: number }) {
-  const t = useTheme();
-  const inner = (
-    <View style={{ borderRadius: 24, ...continuous, backgroundColor: t.colors.bgElevated, borderWidth: 1, borderColor: t.colors.separator, overflow: 'hidden' }}>
-      <ArtImage image={image} aspect={16 / 9} radius={0} edge={false} />
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md }}>
-        <View style={{ flex: 1, gap: 2 }}>
-          {eyebrow ? <Text variant="caption1" weight="700" color="accentText">{eyebrow}</Text> : null}
-          <Text variant="headline" weight="800" numberOfLines={1}>{title}</Text>
-          {meta ? <Text variant="footnote" color="textSecondary">{meta}</Text> : null}
-        </View>
-        {onPress ? <ArrowDot tone="navy" size={40} /> : null}
-      </View>
-    </View>
-  );
-  return (
-    <Animated.View entering={FadeInDown.delay(index * 80).springify().damping(18).stiffness(160)} style={{ marginHorizontal: layout.margin }}>
-      {onPress ? <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={title}>{inner}</Pressable> : inner}
-    </Animated.View>
-  );
-}

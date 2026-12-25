@@ -10,7 +10,7 @@ import { useLang, useT } from '@/i18n';
 import { fmtDayTime } from '@/lib/dates';
 import { haptic } from '@/lib/haptics';
 import { continuous, layout, radii, space, useTheme } from '@/theme';
-import { Avatar, Button, PlanProgress, StarRating, SuccessTick, Text, go } from '@/ui';
+import { Avatar, Button, PageSheet, PlanProgress, StarRating, SuccessTick, Text, go } from '@/ui';
 
 /** Session complete (App Experience): plan progress, a note, a rating and the next session. */
 export default function SessionComplete() {
@@ -25,12 +25,13 @@ export default function SessionComplete() {
   const [nextSession] = useState(() => { const d = new Date(); d.setDate(d.getDate() + 7); d.setHours(10, 0, 0, 0); return d.toISOString(); });
   const name = lang === 'ar' ? s.nameAr : s.name;
   return (
-    <View style={{ flex: 1, backgroundColor: t.colors.bgPrimary, paddingTop: insets.top, paddingBottom: Math.max(insets.bottom, space.md) }}>
-      <ScrollView contentContainerStyle={{ paddingHorizontal: layout.margin, paddingTop: space.xxl, gap: space.xl }}>
-        <View style={{ alignItems: 'center', gap: space.md }}>
+    <View style={{ flex: 1, backgroundColor: t.colors.bgPrimary, paddingBottom: Math.max(insets.bottom, space.md) }}>
+      <ScrollView contentContainerStyle={{ flexGrow: 1 }}>
+        <View style={{ alignItems: 'center', gap: space.md, backgroundColor: t.fields.lilac.bg, paddingTop: insets.top + space.xxl, paddingBottom: space.xxl + radii.sheet, paddingHorizontal: layout.margin }}>
           <SuccessTick size={80} />
-          <Animated.View entering={FadeInDown.delay(250).springify()}><Text variant="title2" align="center">{tr('session.title', 'Session done. Well moved.')}</Text></Animated.View>
+          <Animated.View entering={FadeInDown.delay(250).springify()}><Text display align="center" accessibilityRole="header" style={{ fontSize: 34, lineHeight: t.rtl ? 48 : 40, letterSpacing: t.rtl ? 0 : -0.8, color: t.fields.lilac.ink }}>{tr('session.title', 'Session done. Well moved.')}</Text></Animated.View>
         </View>
+        <PageSheet over style={{ paddingHorizontal: layout.margin, gap: space.xl }}>
         <Animated.View entering={FadeInDown.delay(350).springify()}><PlanProgress done={5} total={8} /></Animated.View>
         <Animated.View entering={FadeInDown.delay(420).springify()} style={{ borderRadius: radii.card, ...continuous, backgroundColor: t.colors.fill, padding: space.md, gap: space.sm }}>
           <View style={{ flexDirection: 'row', gap: space.sm, alignItems: 'center' }}>
@@ -43,6 +44,7 @@ export default function SessionComplete() {
           <Text variant="headline">{tr('session.rate', 'How was today’s session?')}</Text>
           <StarRating value={stars} onChange={(n) => { setStars(n); haptic.selection(); }} label={tr('session.rate', 'How was today’s session?')} />
         </View>
+        </PageSheet>
       </ScrollView>
       <View style={{ paddingHorizontal: layout.margin, gap: space.xs }}>
         <Button label={tr('session.bookNext', 'Book {{when}}', { when: fmtDayTime(nextSession, lang) })} onPress={() => { haptic.success(); go.back(); }} />

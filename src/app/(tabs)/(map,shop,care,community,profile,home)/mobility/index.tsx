@@ -5,7 +5,7 @@ import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { DRIVER, PICKUP, RENT_OPTIONS, VAN_PHOTOS, fareCents, routeKm, routeMinutes, spotById, suggestions } from '@/features/mobility/data';
-import { FadeToPage, FeaturePhoto, RouteCard, SpotRow } from '@/features/mobility/components';
+import { FeaturePhoto, RouteCard, SpotRow } from '@/features/mobility/components';
 import { useLang, useLocalized, useT } from '@/i18n';
 import { fmtDayTime } from '@/lib/dates';
 import { haptic } from '@/lib/haptics';
@@ -14,7 +14,7 @@ import { ltr } from '@/lib/rtl';
 import { useRides } from '@/stores/rides';
 import { brand, continuous, layout, radii, space, useTheme } from '@/theme';
 import { bodyFont } from '@/theme/fonts';
-import { ArrowDot, Button, Icon, PillToggle, Pressable, Screen, SectionHeader, Text, useTabNav } from '@/ui';
+import { ArrowDot, Button, Icon, PageSheet, PageTitle, PillToggle, Pressable, Screen, SectionHeader, Text, TopShade, useTabNav } from '@/ui';
 
 /**
  * Mobility: book a wheelchair-accessible Movo van now or later, or rent one with a driver
@@ -35,18 +35,18 @@ export default function MobilityHome() {
   const q = query.trim().toLowerCase();
   const spots = suggestions().filter((s) => !q || s.name.en.toLowerCase().includes(q) || !!s.name.ar?.includes(query.trim()) || s.sub.en.toLowerCase().includes(q));
   const heroH = 300 + insets.top;
-  const bg = t.colors.bgPrimary;
 
   return (
     <Screen title={tr('mobility.title', 'Mobility')} variant="hero" heroHeight={heroH}>
       {/* The van itself, rear lift down: the clearest way to say what this is. */}
       <View style={{ height: heroH }}>
         <Image source={VAN_PHOTOS.front} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' } as never} contentFit="cover" contentPosition="center" accessibilityLabel={tr('mobility.photoAlt', 'A navy Movo van with its rear wheelchair lift lowered')} />
-        <FadeToPage color={bg} height={110} />
+        <TopShade />
       </View>
 
-      <View style={{ paddingHorizontal: layout.margin, marginTop: -28, gap: 4 }}>
-        <Text variant="largeTitle" accessibilityRole="header" style={{ fontSize: 30, lineHeight: 36, fontWeight: '800', letterSpacing: -0.5 }}>{tr('mobility.title', 'Mobility')}</Text>
+      <PageSheet over>
+      <View style={{ paddingHorizontal: layout.margin, gap: 2 }}>
+        <PageTitle>{tr('mobility.title', 'Mobility')}</PageTitle>
         <Text variant="body" color="textSecondary">{tr('mobility.sub', 'Wheelchair-accessible vans with a lift. Ride now, book ahead, or rent one with a driver.')}</Text>
       </View>
 
@@ -60,7 +60,7 @@ export default function MobilityHome() {
             style={{ marginHorizontal: layout.margin, marginTop: space.md, flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.sm, paddingEnd: space.md, borderRadius: radii.card, ...continuous, backgroundColor: t.tints.sky.bg }}>
             <Image source={VAN_PHOTOS.ramp} style={{ width: 64, height: 64, borderRadius: 18 }} contentFit="cover" />
             <View style={{ flex: 1, gap: 2 }}>
-              <Text variant="caption1" weight="700" style={{ color: t.tints.sky.ink }}>{live.status === 'active' ? tr('mobility.liveEyebrow', 'YOUR RIDE') : tr('mobility.nextEyebrow', 'BOOKED')}</Text>
+              <Text variant="caption1" weight="700" style={{ color: t.tints.sky.ink }}>{live.status === 'active' ? tr('mobility.liveNow', 'Your ride') : tr('mobility.nextRide', 'Booked')}</Text>
               <Text variant="headline" weight="800" numberOfLines={1}>
                 {live.status === 'active' ? tr('mobility.onWay', '{{name}} is on the way', { name: loc(DRIVER.name).split(' ')[0] }) : fmtDayTime(live.at ?? live.createdAt, lang)}
               </Text>
@@ -93,15 +93,15 @@ export default function MobilityHome() {
         <Animated.View entering={FadeIn.duration(200)} style={{ marginTop: space.md, gap: space.md }}>
           <RouteCard from={{ title: loc(PICKUP.name), sub: loc(PICKUP.sub) }} />
           <View style={{ paddingHorizontal: layout.margin, gap: space.xs }}>
-            <Text variant="footnote" weight="600" color="textSecondary">{tr('mobility.howLong', 'How long do you need it?')}</Text>
+            <Text variant="headline" weight="800">{tr('mobility.howLong', 'How long do you need it?')}</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs }}>
               {RENT_OPTIONS.map((h) => {
                 const on = hours === h;
                 return (
                   <Pressable key={h} feedback="scale" onPress={() => { haptic.selection(); setHours(h); }} accessibilityRole="radio" accessibilityState={{ selected: on }}
-                    style={{ width: '48%', flexGrow: 1, height: 84, borderRadius: radii.cell, ...continuous, padding: space.sm, justifyContent: 'space-between', borderWidth: 2, borderColor: on ? (t.scheme === 'dark' ? brand.mint : brand.navy) : t.colors.separator, backgroundColor: on ? t.colors.bgSelected : t.colors.bgElevated }}>
+                    style={{ width: '48%', flexGrow: 1, height: 84, borderRadius: radii.cell, ...continuous, padding: space.sm, justifyContent: 'space-between', borderWidth: 2, borderColor: on ? (t.scheme === 'dark' ? brand.mint : brand.navy) : 'transparent', backgroundColor: on ? t.colors.bgElevated : t.colors.fill }}>
                     <Text variant="title3" weight="800">{h >= 24 ? tr('mobility.fullDay', 'Full day') : tr('mobility.hours', '{{n}} hours', { n: h })}</Text>
-                    <Text variant="subheadline" color="textSecondary" tabular>{ltr(formatMoney(fareCents('rent', 'van', { hours: h })))}{h >= 24 ? '' : ` · ${ltr('$15')}${tr('mobility.perHour', '/hour')}`}</Text>
+                    <Text variant="subheadline" color="textSecondary" tabular>{ltr(formatMoney(fareCents('rent', 'van', { hours: h })))}</Text>
                   </Pressable>
                 );
               })}
@@ -123,6 +123,7 @@ export default function MobilityHome() {
         <FeaturePhoto index={1} photo={VAN_PHOTOS.inside} title={tr('mobility.f2', 'Stay in your chair')} body={tr('mobility.f2b', 'Four-point tie-downs and a lap belt for every ride.')} />
         <FeaturePhoto index={2} photo={VAN_PHOTOS.front} title={tr('mobility.f3', 'Drivers trained in care')} body={tr('mobility.f3b', 'Every driver is trained in lifts and safe transfers.')} />
       </ScrollView>
+      </PageSheet>
     </Screen>
   );
 }

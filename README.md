@@ -6,6 +6,18 @@ The first draft of Movo's iOS app, built from `movo-ios-frontend-draft-prompt.md
 - **Languages:** English and Arabic (RTL).
 - **Appearance:** light, dark, high contrast, Reduce Motion and Dynamic Type.
 
+## The current design: colour fields (2026-12-25)
+
+Every page is built the same way, so the app reads as one product:
+
+- **A colour field** on top, in the section's colour: sky for the map, places and rides, peach for the shop, lilac for care, butter for community, mint for profile and settings. A page keeps its colour whichever tab it was opened from (`src/ui/tone.tsx`, colours in `lightFields` / `darkFields` in `src/theme/colors.ts`).
+- **The title** in the campaign lettering from the Movo banners (Noto Sans Black Italic, upright Noto Sans Arabic Black in Arabic), and under it the one thing that matters most on that page: the next session, the ticket, the product photo, the search field (`lead` on `Screen`).
+- **A white sheet** with everything else as open rows and hairlines (`PageSheet`, `Section`, `ListRow`). No cards inside cards.
+- Dark mode uses deep versions of the same colours and puts the bright colour in the lettering. No brown.
+- Pages with a real photo or map on top (place, Mobility, a ride) use `variant="hero"` with `<PageSheet over>`.
+
+The sections below record earlier passes; where they disagree with this one, this one wins.
+
 ## The restyle
 
 The second pass follows ali's inspiration board, adapted to Movo's colours and subject:

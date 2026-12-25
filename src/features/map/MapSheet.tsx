@@ -4,8 +4,8 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { runOnJS, useAnimatedReaction, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 
 import { useT } from '@/i18n';
-import { radii, springs, useTheme } from '@/theme';
-import { GlassSurface, Pressable } from '@/ui';
+import { continuous, radii, springs, useTheme } from '@/theme';
+import { Pressable } from '@/ui';
 
 export type Detent = 'small' | 'medium' | 'large';
 export type MapSheetHandle = { snapTo: (d: Detent) => void };
@@ -65,17 +65,17 @@ export const MapSheet = forwardRef<MapSheetHandle, {
   return (
     <Animated.View style={[{ position: 'absolute', start: 0, end: 0, bottom: 0, maxHeight: screenH }, style]}>
       {accessory ? <View pointerEvents="box-none" style={{ position: 'absolute', top: -60, end: 16 }}>{accessory}</View> : null}
-      <GlassSurface material="thick" radius={0} style={{ flex: 1, borderTopLeftRadius: radii.hero + 12, borderTopRightRadius: radii.hero + 12 }}>
+      <View style={{ flex: 1, overflow: 'hidden', borderTopLeftRadius: radii.sheet, borderTopRightRadius: radii.sheet, ...continuous, backgroundColor: t.fields.sky.bg }}>
         <GestureDetector gesture={pan}>
           <View>
-            <Pressable feedback="none" onPress={cycle} accessibilityRole="adjustable" accessibilityLabel={tr('map.sheetHandle', 'Nearby places sheet')} accessibilityHint={tr('map.sheetHint', 'Tap to resize')} style={{ height: 22, alignItems: 'center', justifyContent: 'center' }}>
-              <View style={{ width: 36, height: 5, borderRadius: 3, backgroundColor: t.colors.fillStrong }} />
+            <Pressable feedback="none" onPress={cycle} accessibilityRole="adjustable" accessibilityLabel={tr('map.sheetHandle', 'Nearby places sheet')} accessibilityHint={tr('map.sheetHint', 'Tap to resize')} style={{ height: 24, alignItems: 'center', justifyContent: 'center' }}>
+              <View style={{ width: 40, height: 5, borderRadius: 3, backgroundColor: t.colors.textPrimary, opacity: 0.28 }} />
             </Pressable>
             {header}
           </View>
         </GestureDetector>
-        <View style={{ flex: 1 }}>{children}</View>
-      </GlassSurface>
+        <View style={{ flex: 1, overflow: 'hidden', borderTopLeftRadius: radii.sheet, borderTopRightRadius: radii.sheet, ...continuous, backgroundColor: t.colors.bgPrimary, paddingTop: 10 }}>{children}</View>
+      </View>
     </Animated.View>
   );
 });

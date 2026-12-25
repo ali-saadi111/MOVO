@@ -4,19 +4,28 @@ import { RefreshControl, ScrollView, View, type NativeScrollEvent, type NativeSy
 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useTheme } from '@/theme';
+import { layout, space, useTheme } from '@/theme';
 import { useScrollBottom } from './nav';
+import { PageSheet, PageTitle } from './PageHeader';
+import { ToneProvider, useTone, type SectionTone } from './tone';
 
 export type ScreenProps = {
   title: string;
-  /** canvas: no navigation bar; the screen draws its own header (tab roots). */
+  /**
+   * canvas: a tab's own page (title and round actions, no navigation bar).
+   * root, detail: a pushed page with the title on its colour field.
+   * hero: a full-width photo or map on top; the screen draws its own PageSheet.
+   */
   variant?: 'root' | 'detail' | 'hero' | 'canvas';
-  /** Custom header for the canvas variant (greeting, title, actions). */
-  header?: ReactNode;
+  /** Section colour; by default it follows the route (see ui/tone.tsx). */
+  tone?: SectionTone;
+  /** The page's most important thing, placed on the colour field under the title. */
+  lead?: ReactNode;
+  /** Round buttons beside a tab's title. */
+  actions?: ReactNode;
+  /** Off for pages whose lead already says what they are (a product photo). */
+  bigTitle?: boolean;
   headerRight?: () => ReactNode;
-  /** Let the content stretch to the screen height, so a short page can fill it instead of leaving a gap. */
-  fill?: boolean;
-  grouped?: boolean;
   refreshing?: boolean;
   onRefresh?: () => void;
   footer?: ReactNode;
@@ -24,8 +33,6 @@ export type ScreenProps = {
   scrollRef?: RefObject<ComponentRef<typeof ScrollView> | null>;
   /** Hero screens show the title inline once the scroll passes this offset. */
   heroHeight?: number;
-  /** Extra content under the large title, before the scroll content (search on web). */
-  belowTitle?: ReactNode;
   contentBottom?: number;
   /** Every scroll frame (for pinned bars that appear on scroll, or load-more). */
   onScrollEvent?: (e: NativeScrollEvent) => void;
@@ -34,55 +41,73 @@ export type ScreenProps = {
 };
 
 /**
- * Native: the real UINavigationBar (large titles that collapse natively, Liquid
- * Glass on iOS 26, system material before), with a scroll view that runs under it.
+ * Every page in Movo: a field in the section's colour with the title in campaign lettering,
+ * then a white sheet with the content. Native keeps the real UINavigationBar for Back and the
+ * small title (Liquid Glass on iOS 26), transparent over the field.
  */
-export function Screen({ title, variant = 'detail', headerRight, grouped, refreshing, onRefresh, footer, children, scrollRef, heroHeight = 240, belowTitle, contentBottom = 0, header, onScrollEvent, overlay, fill }: ScreenProps) {
+export function Screen({ title, variant = 'detail', tone: toneProp, lead, actions, bigTitle = true, headerRight, refreshing, onRefresh, footer, children, scrollRef, heroHeight = 240, contentBottom = 0, onScrollEvent, overlay }: ScreenProps) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const bottom = useScrollBottom();
-  const canvas = variant === 'canvas';
+  const routeTone = useTone();
+  const tone = toneProp ?? routeTone;
+  const tab = variant === 'canvas';
+  const hero = variant === 'hero';
   const nav = useNavigation();
-  const [showTitle, setShowTitle] = useState(variant !== 'hero');
-  const last = useRef(showTitle);
+  // The big title is in the page, so the bar's small one only shows after it has scrolled away.
+  const [small, setSmall] = useState(false);
+  const last = useRef(false);
   useLayoutEffect(() => {
-    nav.setOptions({ title: variant === 'hero' && !showTitle ? '' : title });
-  }, [nav, title, showTitle, variant]);
-  const onScroll = variant === 'hero' || onScrollEvent ? (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    nav.setOptions({ title: small ? title : '' });
+  }, [nav, title, small]);
+  const after = hero ? heroHeight - 100 : bigTitle ? 40 : 200;
+  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     onScrollEvent?.(e.nativeEvent);
-    if (variant !== 'hero') return;
-    const s = e.nativeEvent.contentOffset.y > heroHeight - 100;
-    if (s !== last.current) { last.current = s; setShowTitle(s); }
-  } : undefined;
+    const s = e.nativeEvent.contentOffset.y > after;
+    if (s !== last.current) { last.current = s; setSmall(s); }
+  };
   return (
-    <View style={{ flex: 1, backgroundColor: canvas ? t.colors.canvas : grouped ? t.colors.bgGrouped : t.colors.bgPrimary }}>
-      <Stack.Screen
-        options={canvas ? { headerShown: false } : {
-          headerLargeTitleEnabled: variant === 'root',
-          headerTransparent: variant === 'hero' ? true : undefined,
-          headerShadowVisible: false,
-          headerLargeTitleShadowVisible: false,
-          headerRight,
-          headerTintColor: t.colors.tint,
-          headerLargeStyle: { backgroundColor: grouped ? t.colors.bgGrouped : t.colors.bgPrimary },
-          headerTitleStyle: { color: t.colors.textPrimary },
-          headerLargeTitleStyle: { color: t.colors.textPrimary },
-        }}
-      />
-      <ScrollView
-        ref={scrollRef as never}
-        contentInsetAdjustmentBehavior={variant === 'hero' || canvas ? 'never' : 'automatic'}
-        onScroll={onScroll}
-        scrollEventThrottle={16}
-        refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={t.colors.textSecondary} /> : undefined}
-        contentContainerStyle={{ paddingTop: canvas ? insets.top + 8 : 0, paddingBottom: bottom + contentBottom, flexGrow: fill ? 1 : undefined }}
-      >
-        {canvas ? header : null}
-        {belowTitle}
-        {children}
-      </ScrollView>
-      {overlay}
-      {footer}
-    </View>
+    <ToneProvider value={tone}>
+      <View style={{ flex: 1, backgroundColor: hero ? t.colors.bgPrimary : t.fields[tone].bg }}>
+        <Stack.Screen
+          options={tab ? { headerShown: false } : {
+            headerTransparent: true,
+            headerBlurEffect: small ? 'systemChromeMaterial' : undefined,
+            headerShadowVisible: false,
+            headerRight,
+            headerTintColor: t.colors.textPrimary,
+            headerTitleStyle: { color: t.colors.textPrimary },
+          }}
+        />
+        {/* Pulling past the end shows more sheet, not the field. */}
+        {hero ? null : <View style={{ position: 'absolute', start: 0, end: 0, bottom: 0, height: '45%', backgroundColor: t.colors.bgPrimary }} />}
+        <ScrollView
+          ref={scrollRef as never}
+          contentInsetAdjustmentBehavior="never"
+          onScroll={onScroll}
+          scrollEventThrottle={16}
+          refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={t.colors.textSecondary} /> : undefined}
+          contentContainerStyle={{ flexGrow: 1 }}
+        >
+          {hero ? <View style={{ paddingBottom: bottom + contentBottom }}>{children}</View> : (
+            <>
+              <View style={{ paddingTop: tab ? insets.top + 4 : insets.top + 48, paddingBottom: space.lg, gap: space.md, backgroundColor: t.fields[tone].bg, marginBottom: -30, zIndex: 0 }}>
+                {tab ? (
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 52, paddingHorizontal: layout.margin }}>
+                    <PageTitle lines={1} style={{ flex: 1 }}>{title}</PageTitle>
+                    <View style={{ flexDirection: 'row', gap: space.xs }}>{actions}</View>
+                  </View>
+                ) : bigTitle ? <PageTitle style={{ paddingHorizontal: layout.margin, paddingTop: 2 }}>{title}</PageTitle> : null}
+                {lead}
+                <View style={{ height: 30 - space.md }} />
+              </View>
+              <PageSheet style={{ paddingBottom: bottom + contentBottom }}>{children}</PageSheet>
+            </>
+          )}
+        </ScrollView>
+        {overlay}
+        {footer}
+      </View>
+    </ToneProvider>
   );
 }

@@ -10,7 +10,7 @@ import { useLang, useLocalized, useT } from '@/i18n';
 import { fmtLongDay, fmtTime, useNow } from '@/lib/dates';
 import { call, directions, openWhatsApp } from '@/lib/whatsapp';
 import { useActivity } from '@/stores/activity';
-import { continuous, layout, space, useTheme } from '@/theme';
+import { continuous, layout, radii, space, useTheme } from '@/theme';
 import { Avatar, EmptyState, Icon, Pressable, Screen, Tag, Text, TicketCard, go, useTabNav } from '@/ui';
 import type { IconName } from '@/ui/symbols';
 
@@ -21,8 +21,8 @@ function Action({ icon, label, onPress, disabledNote }: { icon: IconName; label:
   return (
     <Pressable feedback="scale" onPress={off ? undefined : onPress} disabled={off} accessibilityRole="button" accessibilityLabel={off ? `${label}. ${disabledNote}` : label} accessibilityState={{ disabled: off }}
       style={{ flex: 1, alignItems: 'center', gap: 6, opacity: off ? 0.45 : 1 }}>
-      <View style={{ width: 54, height: 54, borderRadius: 27, backgroundColor: t.colors.bgSelected, alignItems: 'center', justifyContent: 'center' }}>
-        <Icon name={icon} size={22} color="accentText" fill />
+      <View style={{ width: 54, height: 54, borderRadius: 27, backgroundColor: t.tints.lilac.bg, alignItems: 'center', justifyContent: 'center' }}>
+        <Icon name={icon} size={22} color={{ raw: t.tints.lilac.ink }} fill />
       </View>
       <Text variant="caption1" weight="600" numberOfLines={1}>{label}</Text>
     </Pressable>
@@ -45,14 +45,14 @@ export default function BookingDetail() {
   const cancelled = b.status === 'cancelled';
   const clinic = b.where === 'clinic' && s.clinic ? sync.place(s.clinic.placeId) : null;
   return (
-    <Screen title={tr('booking.title', 'Booking')} variant="detail" grouped>
-      <View style={{ paddingTop: space.md, paddingBottom: space.lg }}>
+    <Screen title={tr('booking.title', 'Booking')} variant="detail"
+      lead={(
         <TicketCard
           head={
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
               <Avatar name={s.name} hue={s.avatarHue} size={52} photo={specialistPhoto(s.id)} />
               <View style={{ flex: 1, gap: 2 }}>
-                <Text variant="title3" weight="700" numberOfLines={1}>{loc(svc.name)}</Text>
+                <Text variant="title3" weight="700" numberOfLines={2}>{loc(svc.name)}</Text>
                 <Text variant="footnote" color="textSecondary" numberOfLines={1}>{lang === 'ar' ? s.nameAr : s.name} · {loc(s.profession)}</Text>
               </View>
               {cancelled ? <Tag label={tr('booking.cancelled', 'Cancelled')} tone="warning" /> : null}
@@ -65,7 +65,7 @@ export default function BookingDetail() {
           pass={cancelled ? undefined : { code: b.id.toUpperCase().replace('_', '-'), label: tr('done.bookingCode', 'Booking code'), lines: [[tr('care.minutes', '{{n}} min', { n: svc.minutes }), 'clock.fill'], [tr('done.showThis', 'Show this if asked'), 'qrcode']] }}
           footer={{ icon: 'mappin', text: b.where === 'home' ? tr('care.homeSub', 'Hamra, Makdessi St, Bldg 14') : loc(sync.place(s.clinic?.placeId ?? '')?.street ?? { en: '', ar: '' }) }}
         />
-      </View>
+      )}>
       {!cancelled ? (
         <>
           <View style={{ flexDirection: 'row', paddingHorizontal: layout.margin }}>
@@ -78,7 +78,7 @@ export default function BookingDetail() {
         </>
       ) : null}
       <View accessibilityLabel={tr('plan.a11y', '{{done}} sessions done, {{left}} to go', { done: PLAN.done, left: PLAN.total - PLAN.done })}
-        style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, marginHorizontal: layout.margin, marginTop: space.lg, padding: space.md, borderRadius: 16, ...continuous, backgroundColor: t.colors.bgElevated }}>
+        style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, marginHorizontal: layout.margin, marginTop: space.lg, padding: space.md, borderRadius: radii.tile, ...continuous, backgroundColor: t.colors.fill }}>
         <Text variant="subheadline" weight="600" tabular>{tr('care.yourPlan', 'Your plan')}</Text>
         <PlanBars done={PLAN.done} total={PLAN.total} />
         <Text variant="footnote" color="textSecondary" tabular>{tr('care.planShort', '{{done}} of {{total}}', { done: PLAN.done, total: PLAN.total })}</Text>

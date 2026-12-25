@@ -6,7 +6,7 @@ import Svg, { Path } from 'react-native-svg';
 
 import { useT } from '@/i18n';
 import { brand } from '@/theme/colors';
-import { continuous, space, useTheme } from '@/theme';
+import { continuous, radii, space, useTheme } from '@/theme';
 import { go, Icon, Pressable, Text, useScreen, type IconName } from '@/ui';
 
 /**
@@ -26,6 +26,8 @@ export function useChatColors() {
   return {
     dark,
     screen: t.colors.bgPrimary,
+    /** The app's mint page field, behind Movo's name. */
+    field: t.fields.mint.bg,
     movoBg: dark ? '#0B4257' : '#EEF2F3',
     movoFg: dark ? '#F2F5F6' : brand.navy,
     meBg: dark ? MINT : brand.navy,
@@ -51,7 +53,7 @@ export function MovoAvatar({ size = 30, online }: { size?: number; online?: bool
           <Path d="M10 27 L10 15 L20 23 L30 15 L30 27" stroke={brand.navy} strokeWidth={5} fill="none" strokeLinecap="round" strokeLinejoin="round" />
         </Svg>
       </View>
-      {online ? <View style={{ position: 'absolute', end: -1, bottom: -1, width: size * 0.3, height: size * 0.3, borderRadius: size, backgroundColor: MINT_DEEP, borderWidth: 2, borderColor: c.screen }} /> : null}
+      {online ? <View style={{ position: 'absolute', end: -1, bottom: -1, width: size * 0.3, height: size * 0.3, borderRadius: size, backgroundColor: MINT_DEEP, borderWidth: 2, borderColor: c.field }} /> : null}
     </View>
   );
 }
@@ -71,25 +73,28 @@ export function ChatHeader({ step, total, back = true, right, onBack }: { step?:
   useEffect(() => { if (hasStep) fill.value = withTiming(step / total, { duration: t.reduceMotion ? 0 : 500 }); }, [hasStep, step, total, fill, t.reduceMotion]);
   const fillStyle = useAnimatedStyle(() => ({ width: `${fill.value * 100}%` }));
   return (
-    <View style={{ paddingTop: insets.top + 4, backgroundColor: c.screen }}>
-      <View style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingStart: back ? space.xxs : scr.gutter, paddingEnd: space.xxs }}>
+    <View style={{ paddingTop: insets.top + 4, backgroundColor: c.field }}>
+      <View style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingStart: back ? space.sm : scr.gutter, paddingEnd: space.xxs }}>
         {back ? (
-          <Pressable onPress={onBack ?? go.back} accessibilityRole="button" accessibilityLabel={tr('nav.back', 'Back')} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-            <Icon name="chevron.left" size={20} weight="semibold" color={{ raw: c.accent }} mirrorInRTL />
+          <Pressable onPress={onBack ?? go.back} accessibilityRole="button" accessibilityLabel={tr('nav.back', 'Back')} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: t.colors.bgElevated, alignItems: 'center', justifyContent: 'center' }}>
+            <Icon name="chevron.left" size={20} weight="bold" color="textPrimary" mirrorInRTL />
           </Pressable>
         ) : null}
         <MovoAvatar size={38} online />
         <View style={{ flex: 1, marginStart: 4 }}>
-          <Text variant="headline" weight="700">Movo</Text>
-          <Text variant="caption1" style={{ color: c.muted }} accessibilityLabel={hasStep ? tr('onb.step', 'Step {{n}} of {{total}}', { n: step, total }) : undefined}>
+          <Text variant="headline" weight="800">Movo</Text>
+          <Text variant="footnote" accessibilityLabel={hasStep ? tr('onb.step', 'Step {{n}} of {{total}}', { n: step, total }) : undefined}>
             {hasStep ? tr('onb.chat.stepOf', 'Step {{n}} of {{total}} · about a minute', { n: step, total }) : tr('onb.chat.online', 'Your accessibility guide')}
           </Text>
         </View>
         {right}
       </View>
-      <View style={{ height: 2, backgroundColor: c.trayLine }} accessibilityRole={hasStep ? 'progressbar' : undefined} accessibilityValue={hasStep ? { min: 0, max: total, now: step } : undefined}>
-        {hasStep ? <Animated.View style={[{ height: 2, backgroundColor: MINT_DEEP, borderRadius: 1 }, fillStyle]} /> : null}
-      </View>
+      {hasStep ? (
+        <View style={{ height: 6, marginTop: space.xs, marginHorizontal: scr.gutter, borderRadius: 3, overflow: 'hidden', backgroundColor: c.dark ? 'rgba(255,255,255,0.16)' : 'rgba(1,52,71,0.14)' }} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: total, now: step }}>
+          <Animated.View style={[{ height: 6, backgroundColor: c.dark ? MINT : brand.navy, borderRadius: 3 }, fillStyle]} />
+        </View>
+      ) : null}
+      <View style={{ height: radii.sheet, marginTop: space.sm, borderTopStartRadius: radii.sheet, borderTopEndRadius: radii.sheet, ...continuous, backgroundColor: c.screen }} />
     </View>
   );
 }
@@ -246,7 +251,7 @@ export function ReplyTray({ label, children, footer, delay = 0 }: { label?: stri
     <Animated.View entering={t.reduceMotion ? undefined : FadeInDown.delay(delay).springify().damping(26).stiffness(180)}
       style={{ backgroundColor: c.tray, borderTopWidth: 1, borderTopColor: c.trayLine, borderTopStartRadius: 28, borderTopEndRadius: 28, ...continuous, paddingTop: space.sm, paddingHorizontal: scr.gutter, paddingBottom: Math.max(insets.bottom, space.md), gap: space.sm }}>
       <View style={{ alignSelf: 'center', width: 36, height: 4, borderRadius: 2, backgroundColor: c.optionLine }} />
-      {label ? <Text variant="caption1" weight="700" style={{ color: c.muted, textTransform: 'uppercase', letterSpacing: 0.6 }}>{label}</Text> : null}
+      {label ? <Text variant="footnote" weight="700" style={{ color: c.muted }}>{label}</Text> : null}
       {children}
       {footer}
     </Animated.View>

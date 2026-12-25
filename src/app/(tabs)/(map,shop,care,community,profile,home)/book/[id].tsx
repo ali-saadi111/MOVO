@@ -63,46 +63,46 @@ export default function BookTime() {
   const label = d.pay === 'cash' ? tr('book.ctaShort', 'Book') : tr('checkout.payWith', 'Pay {{total}} with {{m}}', { total: price, m: paymentLabel(tr, d.pay) });
   const group = (title: string, items: typeof list, first: boolean) => (items.length ? (
     <View style={{ gap: 6, marginTop: first ? 0 : space.md }}>
-      <Text variant="footnote" weight="600" color="textSecondary" style={{ marginHorizontal: layout.margin }}>{title}</Text>
+      <Text variant="headline" weight="800" style={{ marginHorizontal: layout.margin, marginBottom: 2 }}>{title}</Text>
       <TimeSlotGrid compact slots={items} value={slot} onChange={setSlot} />
     </View>
   ) : null);
 
   return (
-    <Screen title={tr('book.title', 'Choose a time')} variant="detail" grouped contentBottom={STICKY_CTA_SPACE + 24}
+    <Screen title={tr('book.title', 'Choose a time')} variant="detail" contentBottom={STICKY_CTA_SPACE + 24}
       footer={
         <StickyCTA note={
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', paddingHorizontal: 4 }}>
             <Text variant="subheadline" weight={slot ? '600' : '400'} color={slot ? 'textPrimary' : 'textSecondary'} tabular numberOfLines={1} style={{ flex: 1 }}>
               {slot ? `${fmtDay(slot, lang)}, ${fmtTime(slot, lang)}` : tr('care.chooseTime', 'Choose a time')}
-              <Text variant="subheadline" color="textSecondary">{` · ${tr('care.minutes', '{{n}} min', { n: svc.minutes })}`}</Text>
+              <Text variant="subheadline" color="textSecondary">{`, ${tr('care.minutes', '{{n}} min', { n: svc.minutes })}`}</Text>
             </Text>
             <Text variant="headline" tabular>{price}</Text>
           </View>
         }>
           <Button label={label} disabledReason={slot ? null : tr('care.chooseTime', 'Choose a time')} onPress={confirm} />
         </StickyCTA>
-      }>
-      {/* Who and which service */}
-      <Pressable feedback={s.services.length > 1 ? 'highlight' : 'none'} disabled={s.services.length < 2} onPress={() => edit('service')} accessibilityRole="button"
-        accessibilityLabel={`${name}, ${loc(svc.name)}${s.services.length > 1 ? `. ${tr('common.change', 'Change')}` : ''}`}
-        style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, marginHorizontal: layout.margin, marginTop: space.md, padding: space.sm, borderRadius: radii.card, ...continuous, backgroundColor: t.colors.bgElevated }}>
-        <Avatar name={s.name} size={44} photo={specialistPhoto(s.id)} />
-        <View style={{ flex: 1 }}>
-          <Text variant="headline" numberOfLines={1}>{name}</Text>
-          <Text variant="footnote" color="textSecondary" numberOfLines={1}>{loc(svc.name)} · {tr('care.minutes', '{{n}} min', { n: svc.minutes })}</Text>
-        </View>
-        {s.services.length > 1 ? <Text variant="subheadline" weight="600" color="accentText">{tr('common.change', 'Change')}</Text> : null}
-      </Pressable>
-
+      }
+      lead={(
+        <Pressable feedback={s.services.length > 1 ? 'scale' : 'none'} disabled={s.services.length < 2} onPress={() => edit('service')} accessibilityRole="button"
+          accessibilityLabel={`${name}, ${loc(svc.name)}${s.services.length > 1 ? `. ${tr('common.change', 'Change')}` : ''}`}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, marginHorizontal: layout.margin, padding: space.sm, borderRadius: radii.card, ...continuous, backgroundColor: t.colors.bgElevated }}>
+          <Avatar name={s.name} size={52} photo={specialistPhoto(s.id)} />
+          <View style={{ flex: 1 }}>
+            <Text variant="headline" numberOfLines={1}>{name}</Text>
+            <Text variant="footnote" color="textSecondary" numberOfLines={1}>{loc(svc.name)}, {tr('care.minutes', '{{n}} min', { n: svc.minutes })}</Text>
+          </View>
+          {s.services.length > 1 ? <Text variant="subheadline" weight="600" color="accentText">{tr('common.change', 'Change')}</Text> : null}
+        </Pressable>
+      )}>
       {justTaken ? (
-        <Animated.View entering={FadeIn.duration(200)} style={{ marginHorizontal: layout.margin, marginTop: space.md, flexDirection: 'row', gap: space.sm, padding: space.md, borderRadius: radii.card, backgroundColor: t.scheme === 'dark' ? 'rgba(248,113,113,0.14)' : 'rgba(197,48,48,0.07)' }}>
+        <Animated.View entering={FadeIn.duration(200)} style={{ marginHorizontal: layout.margin, marginBottom: space.md, flexDirection: 'row', gap: space.sm, padding: space.md, borderRadius: radii.card, backgroundColor: t.scheme === 'dark' ? 'rgba(248,113,113,0.14)' : 'rgba(197,48,48,0.07)' }}>
           <Icon name="exclamationmark.triangle" size={18} color="danger" />
           <Text variant="subheadline" style={{ flex: 1 }}>{tr('book.taken', 'That time was just taken. Choose another one.')}</Text>
         </Animated.View>
       ) : null}
 
-      <View style={{ marginTop: space.md }}>
+      <View>
         <DayStrip value={day} onChange={(v) => { setDay(v); setSlot(null); }} />
       </View>
       <View style={{ marginTop: space.md, marginBottom: space.lg }}>
@@ -120,7 +120,7 @@ export default function BookTime() {
         {where === 'home'
           ? <ListRow icon="house.fill" title={tr('care.atHome', 'At your home')} subtitle={addr.sub} subtitleLines={1} onPress={() => edit('where')} />
           : <ListRow icon="building.2" title={clinic ? loc(clinic.name) : tr('care.atClinic', 'At the clinic')} subtitle={clinic ? `${tr('care.atClinic', 'At the clinic')} · ${loc(clinic.street)}` : undefined} subtitleLines={1} onPress={() => edit('where')} />}
-        <ListRow leading={<PayLogo method={d.pay} size={32} />} title={d.pay === 'cash' ? tr('pay.cash', 'Cash') : paymentLabel(tr, d.pay)} subtitle={paySub} onPress={() => edit('pay')} />
+        <ListRow leading={<PayLogo method={d.pay} size={layout.tileIcon} />} title={d.pay === 'cash' ? tr('pay.cash', 'Cash') : paymentLabel(tr, d.pay)} subtitle={paySub} onPress={() => edit('pay')} />
       </Section>
     </Screen>
   );
